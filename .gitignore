@@ -1,0 +1,28 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Thư mục môi trường ảo
+venv/
+env/
+.venv/
+.env/
+
+# Tệp cấu hình IDE
+.idea/
+.vscode/
+
+# Tệp log
+*.log
+
+# Tệp cài đặt
+*.egg-info/
+dist/
+build/
+
+# Tệp nhạy cảm
+cfg.json
+
+# Các tệp khác
+*.DS_Store
+*.swp

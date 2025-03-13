@@ -1,0 +1,41 @@
+from flask import Flask, request, jsonify, render_template, send_from_directory
+import json
+from routes.chat import chat_bp
+
+app = Flask(__name__)
+app.register_blueprint(chat_bp)
+
+@app.route('/')
+def home():
+    return render_template('index.html')
+
+@app.route('/images/<path:filename>', methods=['GET'])
+def serve_images(filename):
+    return send_from_directory('static/img', filename)
+
+@app.route('/app/chat.sendMessage', methods=['POST'])
+def send_message():
+    data = request.get_json()
+    
+    # Xử lý gửi tin nhắn (lưu vào cơ sở dữ liệu, gửi đến WebSocket, v.v.)
+    content = data.get('content')
+    sender = data.get('sender')
+    timestamp = data.get('timestamp')
+
+    # Logic để xử lý tin nhắn
+    print(f"Tin nhắn từ {sender}: {content} vào lúc {timestamp}")
+
+    return jsonify({"status": "success", "message": "Tin nhắn đã được gửi."})
+
+@app.route('/app/chat.receiveMessage', methods=['GET'])
+def receive_message():
+    # Logic để lấy tin nhắn từ cơ sở dữ liệu hoặc nguồn khác
+    messages = [
+        {"content": "Tin nhắn từ chatbot", "sender": "ChatBot", "timestamp": "2023-10-01T12:00:00Z"},
+        {"content": "Tin nhắn từ người dùng", "sender": "User", "timestamp": "2023-10-01T12:01:00Z"}
+    ]
+    
+    return jsonify(messages)
+
+if __name__ == '__main__':
+    app.run(debug=True, host='localhost', port=8087)
