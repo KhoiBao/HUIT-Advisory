@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from qdrant_client import QdrantClient
 from google import genai
 import json
+from services.vector_service import convert_to_vector
 
 with open('cfg.json') as config_file:
     config = json.load(config_file)
@@ -19,11 +20,12 @@ chat_bp = Blueprint('chat', __name__)
 @chat_bp.route('/chat-ai', methods=['GET'])
 def chat_ai():
     user_message = request.args.get('message')
+    query_vector = convert_to_vector(user_message)
     
     # B1. Truy vấn từ cơ sở kiến thức với từ khóa là câu hỏi của người dùng
     contexts = qdrant_client.search(
         collection_name=collection_name,
-        query_vector=user_message,  # Bạn cần chuyển đổi message thành vector
+        query_vector=query_vector,
         limit=10
     )
 
