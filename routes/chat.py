@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
 from qdrant_client import QdrantClient
+from qdrant_client.models import VectorParams, Distance
 from google import genai
 import json
 from services.vector_service import convert_to_vector
@@ -14,6 +15,13 @@ qdrant_client = QdrantClient(
 )
 collection_name = config['collection_name']  # Thay đổi tên collection của bạn
 
+# Kiểm tra xem collection đã tồn tại chưa, nếu chưa tồn tại thì tạo mới
+if not qdrant_client.collection_exists(collection_name=collection_name):
+    qdrant_client.create_collection(
+      collection_name=collection_name,
+      vectors_config=VectorParams(size=100, distance=Distance.COSINE),
+   )
+
 # Tạo một Blueprint cho chat
 chat_bp = Blueprint('chat', __name__)
 
@@ -26,7 +34,7 @@ def chat_ai():
     contexts = qdrant_client.search(
         collection_name=collection_name,
         query_vector=query_vector,
-        limit=10
+        limit=20
     )
 
     # B2. Tạo context từ các tài liệu tìm được
