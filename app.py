@@ -7,7 +7,7 @@ app.register_blueprint(chat_bp)
 
 @app.route('/')
 def home():
-    return render_template('index.html')
+    return render_template('temp.html')
 
 @app.route('/images/<path:filename>', methods=['GET'])
 def serve_images(filename):

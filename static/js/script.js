@@ -16,7 +16,7 @@ const createChatLi = (message, className) => {
     let chatContent =
         className === "outgoing"
             ? `<div></div>`
-            : `<span><img src="/images/logo.png" alt="icon" width="30" height="30"></span><div></div>`;
+            : `<span><img src="/images/logo2.png" alt="icon" width="30" height="30"></span><div></div>`;
     chatLi.innerHTML = chatContent;
     chatLi.querySelector("div").textContent = message;
     return chatLi;

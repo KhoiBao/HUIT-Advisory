@@ -4,19 +4,14 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Tuyển sinh cao đẳng FPT Polytechnic</title>
+    <title>Tin Học Ngôi Sao</title>
     <style>
         body {
-            background-image: url("{{ url_for('static', filename='img/bg.jpg') }}");
-            /* Đường dẫn đến ảnh của bạn */
+            background-image: url("{{ url_for('static', filename='img/head_ldp_2.png') }}");
             margin: 0;
-            height: 100vh;
+            width: 100vh;
             background-size: cover;
-            /* Đảm bảo ảnh phủ kín toàn bộ màn hình */
             background-repeat: no-repeat;
-            /* Không lặp lại ảnh */
-            background-position: center center;
-            /* Đặt vị trí ảnh ở giữa */
         }
     </style>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -45,13 +40,14 @@
     </button>
     <div class="chatbot">
         <header>
-            <h3>FPT Polytechnic</h3>
+            <h3>Tin Học Ngôi Sao</h3>
             <span class="close-btn material-symbols-outlined">close</span>
         </header>
         <ul class="chatbox">
             <li class="chat incoming"><span style="display: inline-block; border-radius: 50%; overflow: hidden;"><img
-                        src="{{ url_for('static', filename='img/logo.png') }}" alt="icon" width="30" height="30"></span>
-                <div>Xin chào, mình là Fpoly Ai, mình có thể giúp gì cho bạn không?</div>
+                        src="{{ url_for('static', filename='img/logo2.png') }}" alt="icon" width="30"
+                        height="30"></span>
+                <div>Xin chào, mình là Star Ai, mình có thể giúp gì cho bạn không?</div>
             </li>
         </ul>
         <div class="chat-input">

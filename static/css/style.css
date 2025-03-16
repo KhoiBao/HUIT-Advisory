@@ -21,7 +21,7 @@
     align-items    : center;
     justify-content: center;
     border-radius  : 50%;
-    background     : #e87e41;
+    background     : #e02027;
     transition     : all 0.2s ease;
 }
 
@@ -71,7 +71,7 @@ body.show-chatbot .chatbot {
     position  : relative;
     text-align: center;
     color     : #fff;
-    background: #e87e41;
+    background: #e02027;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
@@ -138,7 +138,7 @@ header h2 {
     max-width    : 75%;
     color        : #fff;
     font-size    : 0.95rem;
-    background   : #e87e41;
+    background   : #e02027;
 }
 
 .chatbox .chat ul {
@@ -262,7 +262,7 @@ td {
 
 .chat-input span {
     align-self : flex-end;
-    color      : #e87e41;
+    color      : #e02027;
     cursor     : pointer;
     height     : 55px;
     display    : flex;

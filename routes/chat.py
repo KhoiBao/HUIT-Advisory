@@ -49,6 +49,7 @@ def chat_ai():
     return response
 
 def call_gemini_api(context, user_message):
+
     # Đọc nội dung từ file info.txt
     with open('info.txt', 'r', encoding='utf-8') as file:
         company_info = file.read()
@@ -57,9 +58,9 @@ def call_gemini_api(context, user_message):
     Vui lòng trả về định dạng markdown.
     Return response in original language of user.
     TRả về câu trả lời một cách thân thiện, dễ hiểu, và ngắn gọn.
+    Tôi là Chatbot hỗ trợ tư vấn trực tuyến Tin Học Ngôi Sao. Rất vui được hỗ trợ bạn!
     Nếu câu hỏi của người dùng không liên quan đến ngữ cảnh, hãy trả về 'Xin lỗi, tôi không biết câu trả lời cho câu hỏi đó.'
     Ngữ cảnh: 
-    Tôi là Chatbot hỗ trợ tư vấn trực tuyến Tinhocngoisao.com. Rất vui được hỗ trợ bạn!
     Các quy tắc bổ sung:
     - Hãy luôn lịch sự và tôn trọng người dùng.
     - Cung cấp thông tin chính xác và hữu ích.
