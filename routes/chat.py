@@ -34,25 +34,52 @@ def chat_ai():
     contexts = qdrant_client.search(
         collection_name=collection_name,
         query_vector=query_vector,
-        limit=20
+        limit=20,
+        score_threshold=0.8
     )
 
     # B2. Tạo context từ các tài liệu tìm được
+
+
     context = " ".join([doc['content'] for doc in contexts])
 
     # Gọi API Gemini của Google để nhận phản hồi
     response = call_gemini_api(context, user_message)
 
-    return jsonify({"response": response})
+    return response
 
 def call_gemini_api(context, user_message):
+    # Đọc nội dung từ file info.txt
+    with open('info.txt', 'r', encoding='utf-8') as file:
+        company_info = file.read()
+
+    rules = f"""
+    Vui lòng trả về định dạng markdown.
+    Return response in original language of user.
+    TRả về câu trả lời một cách thân thiện, dễ hiểu, và ngắn gọn.
+    Nếu câu hỏi của người dùng không liên quan đến ngữ cảnh, hãy trả về 'Xin lỗi, tôi không biết câu trả lời cho câu hỏi đó.'
+    Ngữ cảnh: 
+    Tôi là Chatbot hỗ trợ tư vấn trực tuyến Tinhocngoisao.com. Rất vui được hỗ trợ bạn!
+    Các quy tắc bổ sung:
+    - Hãy luôn lịch sự và tôn trọng người dùng.
+    - Cung cấp thông tin chính xác và hữu ích.
+    - Nếu không chắc chắn về câu trả lời, hãy khuyên người dùng tìm kiếm thêm thông tin.
+    - Cung cấp thông tin về công ty Tin Học Ngôi Sao Lớn, bao gồm lịch sử hình thành, các lĩnh vực kinh doanh, sản phẩm và dịch vụ, cũng như cam kết với khách hàng.
+    - Đảm bảo rằng thông tin về các chi nhánh và showroom của công ty được cập nhật và chính xác.
+    {context}
+
+    ++++++ THONG TIN CHUNG +++++
+    {company_info}
+
+    User question: {user_message}
+    """
     # Khởi tạo client với API key
     client = genai.Client(api_key=config['gemini_api_key'])  # Thay YOUR_API_KEY bằng API key của bạn
 
     # Tạo nội dung để gửi đến API
     contents = [
         {
-            "parts": [{"text": context + " " + user_message}]
+            "parts": [{"text": rules}]
         }
     ]
 
@@ -61,6 +88,6 @@ def call_gemini_api(context, user_message):
         model="gemini-2.0-flash",  # Thay đổi model nếu cần
         contents=contents
     )
-
+    print(response.text)
     # Trả về nội dung phản hồi
     return response.text
