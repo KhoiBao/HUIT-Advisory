@@ -19,7 +19,7 @@ collection_name = config['collection_name']  # Thay đổi tên collection của
 if not qdrant_client.collection_exists(collection_name=collection_name):
     qdrant_client.create_collection(
       collection_name=collection_name,
-      vectors_config=VectorParams(size=100, distance=Distance.COSINE),
+      vectors_config=VectorParams(size=512, distance=Distance.COSINE),
    )
 
 # Tạo một Blueprint cho chat

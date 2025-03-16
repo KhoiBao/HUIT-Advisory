@@ -7,7 +7,11 @@ def convert_to_vector(message):
     # Chuyển đổi message thành tensor
     embeddings = model.encode(message)
     
-    # Lấy vector trung bình từ các embeddings
-    vector = embeddings.mean(dim=1).squeeze().numpy()
+    # Kiểm tra kích thước của embeddings
+    if embeddings.ndim == 1:
+        vector = embeddings  # Nếu chỉ có một chiều, sử dụng trực tiếp
+    else:
+        # Lấy vector trung bình từ các embeddings
+        vector = embeddings.mean(axis=1).squeeze().numpy()
     
     return vector
