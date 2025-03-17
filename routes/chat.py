@@ -112,6 +112,21 @@ def call_gemini_api(context, user_message):
         model="gemini-2.0-flash",  # Thay đổi model nếu cần
         contents=contents
     )
-    print(response.text)
+    response_text = convert_text_to_link(response.text)
+    print(response_text)
     # Trả về nội dung phản hồi
-    return response.text
+    return response_text
+
+def convert_text_to_link(text):
+    import re
+
+    # Biểu thức chính quy để tìm URL, bao gồm các ký tự Unicode
+    url_pattern = r'(\b(https?|ftp|file)://[^\s<>"\']+)'
+
+    # Hàm thay thế để chuyển đổi URL thành thẻ <a>
+    def replace_url_with_link(match):
+        url = match.group(0)
+        return f'<a href="{url}" target="_blank">Tại đây</a>'
+
+    # Thay thế tất cả các URL trong văn bản
+    return re.sub(url_pattern, replace_url_with_link, text)
