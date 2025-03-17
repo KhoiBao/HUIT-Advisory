@@ -4,7 +4,7 @@ from qdrant_client.models import VectorParams, Distance
 from google import genai
 import json
 from services.vector_service import convert_to_vector
-from services.knowledge_service import insert_from_url
+from services.knowledge_service import insert_from_url, insert_from_content
 
 with open('cfg.json') as config_file:
     config = json.load(config_file)
@@ -58,6 +58,18 @@ def insert_from_url_route():
     if not insert_from_url(url, qdrant_client, collection_name):
         return jsonify({"error": f"Failed to insert data from URL: {url}"}), 500
     return jsonify({"message": f"Data inserted successfully from URL: {url}"}), 200
+
+@chat_bp.route('/insert-from-content', methods=['POST'])
+def insert_from_content_route():
+    data = request.get_json()
+    content = data.get('content')
+
+    if not content:
+        return jsonify({"error": "Content is required"}), 400
+
+    if not insert_from_content(content, qdrant_client, collection_name):
+        return jsonify({"error": f"Failed to insert data from content"}), 500
+    return jsonify({"message": f"Data inserted successfully from content"}), 200
 
 def call_gemini_api(context, user_message):
 
