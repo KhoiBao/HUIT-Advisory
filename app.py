@@ -9,6 +9,10 @@ app.register_blueprint(chat_bp)
 def home():
     return render_template('temp.html')
 
+@app.route('/admin')
+def admin():
+    return render_template('admin.html')
+
 @app.route('/images/<path:filename>', methods=['GET'])
 def serve_images(filename):
     return send_from_directory('static/img', filename)

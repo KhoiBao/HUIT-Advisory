@@ -4,6 +4,7 @@ from qdrant_client.models import VectorParams, Distance
 from google import genai
 import json
 from services.vector_service import convert_to_vector
+from services.knowledge_service import insert_from_url
 
 with open('cfg.json') as config_file:
     config = json.load(config_file)
@@ -47,6 +48,19 @@ def chat_ai():
     response = call_gemini_api(context, user_message)
 
     return response
+
+@chat_bp.route('/insert-from-url', methods=['POST'])
+def insert_from_url_route():
+    data = request.get_json()
+    url = data.get('url')
+
+    if not url:
+        return jsonify({"error": "URL is required"}), 400
+
+    # Gọi hàm để chèn dữ liệu từ URL vào Qdrant
+    if not insert_from_url(url, qdrant_client, collection_name):
+        return jsonify({"error": "Failed to insert data from URL."}), 500
+    return jsonify({"message": "Data inserted successfully from URL."}), 200
 
 def call_gemini_api(context, user_message):
 
