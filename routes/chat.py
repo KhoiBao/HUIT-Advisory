@@ -35,15 +35,12 @@ def chat_ai():
     contexts = qdrant_client.search(
         collection_name=collection_name,
         query_vector=query_vector,
-        limit=20,
-        score_threshold=0.8
+        limit=50,
+        score_threshold=0.5
     )
-
+    
     # B2. Tạo context từ các tài liệu tìm được
-
-
-    context = " ".join([doc['content'] for doc in contexts])
-
+    context = " ".join([doc.payload['content'] for doc in contexts])
     # Gọi API Gemini của Google để nhận phản hồi
     response = call_gemini_api(context, user_message)
 
@@ -59,8 +56,8 @@ def insert_from_url_route():
 
     # Gọi hàm để chèn dữ liệu từ URL vào Qdrant
     if not insert_from_url(url, qdrant_client, collection_name):
-        return jsonify({"error": "Failed to insert data from URL."}), 500
-    return jsonify({"message": "Data inserted successfully from URL."}), 200
+        return jsonify({"error": f"Failed to insert data from URL: {url}"}), 500
+    return jsonify({"message": f"Data inserted successfully from URL: {url}"}), 200
 
 def call_gemini_api(context, user_message):
 

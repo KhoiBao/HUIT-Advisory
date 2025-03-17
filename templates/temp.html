@@ -5,6 +5,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tin Học Ngôi Sao</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/icon.webp') }}" type="image/webp" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/thns/main.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/thns/cusnew.css') }}" />
 
@@ -9715,9 +9716,14 @@
     </div>
 
     <!-- Chatbot -->
-    <button class="chatbot-toggler">
-        <span class="material-symbols-rounded">mode_comment</span>
-        <span class="material-symbols-outlined">close</span>
+    <button class="chatbot-toggler" style="display: flex; align-items: center; justify-content: center;">
+        <span class="material-symbols-rounded">
+            <img src="{{ url_for('static', filename='img/robot.jpg') }}" alt="icon"
+                style="width: 80%; height: 80%; border-radius: 50%;" />
+        </span>
+        <span class="material-symbols-outlined">
+            close
+        </span>
     </button>
     <div class="chatbot">
         <header>

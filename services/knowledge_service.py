@@ -1,58 +1,86 @@
-import requests
-from qdrant_client import QdrantClient
-from qdrant_client.models import VectorParams, Distance
-from services.vector_service import convert_to_vector
+import logging
 import hashlib
+import requests
 from bs4 import BeautifulSoup
+import numpy as np
+from qdrant_client import QdrantClient
+from services.vector_service import convert_to_vector
 
-def insert_from_url(url, qdrant_client, collection_name):
+def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str) -> bool:
+    """
+    Trích xuất nội dung văn bản từ URL, chuyển đổi nội dung thành vector và upsert
+    tài liệu vào collection của Qdrant.
+
+    Args:
+        url (str): URL cần lấy dữ liệu.
+        qdrant_client (QdrantClient): Đối tượng kết nối tới Qdrant.
+        collection_name (str): Tên collection trong Qdrant.
+
+    Returns:
+        bool: True nếu upsert thành công, ngược lại False.
+    """
+    # Lấy dữ liệu từ URL
     try:
-        # Kết nối và lấy nội dung từ URL
         response = requests.get(url)
-        response.raise_for_status()  # Kiểm tra xem yêu cầu có thành công không
-        
-        # Lấy nội dung văn bản từ phản hồi
-        content = response.text
-        # Làm sạch nội dung HTML
-        soup = BeautifulSoup(content, 'html.parser')
-        
-        # Lấy văn bản thuần từ thẻ <body>
-        body_content = soup.body.get_text(strip=True)  # Lấy văn bản thuần túy từ body và loại bỏ khoảng trắng thừa
-        
-        title = response.url.split('/')[-1]
-        # Thêm thông tin nguồn tham khảo
-        body_content += f" Đây là web nguồn tham khảo của nội dung {title}. Trang web ({url})\n"
-        print("body_content", body_content)
-
-        # Tạo vector từ nội dung
-        vector = convert_to_vector(body_content)
-        print("vector", vector)
-
-        # Kiểm tra kích thước vector
-        if vector.shape[0] != 512:
-            print("Vector không có kích thước đúng.")
-            return False
-
-        # Sử dụng hash làm id
-        document_id = hashlib.md5(url.encode()).hexdigest()
-
-        # Tạo một tài liệu để thêm vào Qdrant
-        document = {
-            "id": document_id,
-            "vector": vector.tolist()  # Chuyển đổi numpy array thành list
-        }
-
-        # Thêm tài liệu vào Qdrant
-        try:
-            qdrant_client.upsert(
-                collection_name=collection_name,
-                points=[document]
-            )
-            print("Lưu thành công từ URL:", url)
-        except Exception as e:
-            print("Lỗi khi chèn dữ liệu vào Qdrant:", e)
-            return False
-        return True
-    except requests.exceptions.RequestException as e:
-        print("Lỗi khi lấy dữ liệu từ URL:", e) 
+        response.raise_for_status()
+    except requests.RequestException as e:
+        logging.error(f"Lỗi khi lấy dữ liệu từ URL {url}: {e}")
         return False
+
+    # Xử lý HTML với BeautifulSoup
+    soup = BeautifulSoup(response.text, 'html.parser')
+    
+    # Trích xuất nội dung từ các thẻ quan tâm
+    paragraphs = soup.find_all(['h1', 'h2', 'h3', 'p', 'div'])
+    content_text = "\n".join(tag.get_text(strip=True) for tag in paragraphs if tag.get_text(strip=True))
+    
+    if not content_text:
+        logging.warning("Không tìm thấy nội dung nào tại URL được cung cấp.")
+        return False
+
+    # Lấy tiêu đề và kết hợp với nội dung
+    title = soup.title.get_text(strip=True) if soup.title else "Không có tiêu đề."
+    body_content = f"{title}\n{content_text}\nNguồn: {url}\n"
+
+    # Tạo vector từ nội dung văn bản
+    try:
+        vector = convert_to_vector(body_content)
+    except Exception as e:
+        logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
+        return False
+
+    # Kiểm tra định dạng vector (mong đợi là numpy array có chiều 512)
+    expected_dim = 512
+    if not isinstance(vector, np.ndarray):
+        logging.error("Hàm convert_to_vector không trả về numpy array.")
+        return False
+
+    if vector.shape[0] != expected_dim:
+        logging.error(f"Kích thước vector không đúng: mong đợi {expected_dim}, nhận được {vector.shape[0]}")
+        return False
+
+    # Tạo ID cho tài liệu dựa trên hash của URL
+    document_id = hashlib.md5(url.encode('utf-8')).hexdigest()
+
+    # Tạo cấu trúc tài liệu để upsert vào Qdrant, bao gồm vector và payload
+    document = {
+        "id": document_id,
+        "vector": vector.tolist(),
+        "payload": {
+            "url": url,
+            "content": body_content
+        }
+    }
+
+    # Upsert tài liệu vào Qdrant
+    try:
+        qdrant_client.upsert(
+            collection_name=collection_name,
+            points=[document]
+        )
+        logging.info("Upsert thành công tài liệu từ URL: %s", url)
+    except Exception as e:
+        logging.error("Lỗi khi upsert dữ liệu vào Qdrant: %s", e)
+        return False
+
+    return True
