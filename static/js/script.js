@@ -93,9 +93,12 @@ const generateResponse = (chatElement, userMessage) => {
                 // Giải mã phần dữ liệu nhận được và cập nhật giao diện
                 const chunk = decoder.decode(value, { stream: true });
                 result += chunk;
-
+                // Chuyển đổi văn bản markdown thành HTML
                 const htmlContent = marked.parse(result);
-                messageElement.innerHTML = htmlContent; // Cập nhật nội dung từng phần
+                // Chuyển đổi các liên kết trong HTML thành thẻ <a>
+                const processedContent = convertTextToLink(htmlContent);
+
+                messageElement.innerHTML = processedContent; // Cập nhật nội dung từng phần
                 chatbox.scrollTo(0, chatbox.scrollHeight);
                 // Đọc phần tiếp theo của stream
                 return reader.read().then(processStream);
@@ -139,7 +142,7 @@ const handleChat = () => {
     if (eR == false) {
         setTimeout(() => {
             // Display "Thinking..." message while waiting for the response
-            const incomingChatLi = createChatLi("Đang soạn...", "incoming");
+            const incomingChatLi = createChatLi("Typing ...", "incoming");
             //sendMessageUser(userMessage);
             chatbox.appendChild(incomingChatLi);
             chatbox.scrollTo(0, chatbox.scrollHeight);
@@ -166,11 +169,9 @@ chatInput.addEventListener("keydown", (e) => {
 });
 
 function convertTextToLink(text) {
-    // Biểu thức chính quy để tìm URL, bao gồm các ký tự Unicode
-    const urlPattern = /(\b(https?|ftp|file):\/\/[^\s<>"']+)/gi;
-
-    return text.replace(urlPattern, function (url) {
-        return `<a href="${url}" target="_blank">Tại đây</a>`;
+    const anchorPattern = /<a href="([^"]+)">([^<]+)<\/a>/gi;
+    return text.replace(anchorPattern, function (match, url, innerText) {
+        return `<a href="${url}" target="_blank" style="color: blue; text-decoration: underline;">Tại đây</a>`;
     });
 }
 
