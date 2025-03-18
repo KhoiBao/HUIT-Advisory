@@ -1,5 +1,5 @@
+import os
 from flask import Flask, request, jsonify, render_template, send_from_directory
-import json
 from routes.chat import chat_bp
 
 app = Flask(__name__)
@@ -41,7 +41,7 @@ def receive_message():
     
     return jsonify(messages)
 
-import os
 if __name__ == "__main__":
-    port = int(os.getenv("PORT", 10000))  # Render sẽ cấp một PORT ngẫu nhiên
+    # Lấy giá trị port từ biến môi trường PORT, hoặc dùng 10000 nếu không có (chỉ dùng cho local)
+    port = int(os.getenv("PORT", 10000))
     app.run(host="0.0.0.0", port=port)
