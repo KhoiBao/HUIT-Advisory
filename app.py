@@ -41,5 +41,7 @@ def receive_message():
     
     return jsonify(messages)
 
-if __name__ == '__main__':
-    app.run(debug=True, host='localhost', port=8087)
+import os
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", 10000))  # Render sẽ cấp một PORT ngẫu nhiên
+    app.run(host="0.0.0.0", port=port)
