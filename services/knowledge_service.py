@@ -6,7 +6,7 @@ import numpy as np
 from qdrant_client import QdrantClient
 from services.vector_service import convert_to_vector
 
-def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str) -> bool:
+def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str, query_selector: str, title: str) -> bool:
     """
     Trích xuất nội dung văn bản từ URL, chuyển đổi nội dung thành vector và upsert
     tài liệu vào collection của Qdrant.
@@ -29,17 +29,17 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str)
 
     # Xử lý HTML với BeautifulSoup
     soup = BeautifulSoup(response.text, 'html.parser')
-    
-    # Trích xuất nội dung từ các thẻ quan tâm
-    paragraphs = soup.find_all(['h1', 'h2', 'h3', 'p', 'div'])
+    # Lấy khối theo query_selector
+    selected_block = soup.select_one(query_selector)
+    if query_selector and selected_block:
+        paragraphs = selected_block.find_all(['h1', 'h2', 'h3', 'p'])
+    else:
+        paragraphs = soup.find_all(['h1', 'h2', 'h3', 'p'])
     content_text = "\n".join(tag.get_text(strip=True) for tag in paragraphs if tag.get_text(strip=True))
-    
     if not content_text:
         logging.warning("Không tìm thấy nội dung nào tại URL được cung cấp.")
         return False
 
-    # Lấy tiêu đề và kết hợp với nội dung
-    title = soup.title.get_text(strip=True) if soup.title else "Không có tiêu đề."
     body_content = f"{title}\n{content_text}\nNguồn: {url}\n"
 
     # Tạo vector từ nội dung văn bản
@@ -85,7 +85,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str)
 
     return True
 
-def insert_from_content(content: str, qdrant_client: QdrantClient, collection_name: str) -> bool:
+def insert_from_content(content: str, qdrant_client: QdrantClient, collection_name: str, title: str) -> bool:
     """
     Chuyển đổi nội dung văn bản thành vector và upsert tài liệu vào collection của Qdrant.
 
@@ -101,10 +101,10 @@ def insert_from_content(content: str, qdrant_client: QdrantClient, collection_na
     if not content:
         logging.warning("Nội dung không được cung cấp.")
         return False
-
+    body_content = f"{title}\n{content}\n"
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(content)
+        vector = convert_to_vector(body_content)
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False
@@ -127,7 +127,7 @@ def insert_from_content(content: str, qdrant_client: QdrantClient, collection_na
         "id": document_id,
         "vector": vector.tolist(),
         "payload": {
-            "content": content
+            "content": body_content
         }
     }
 

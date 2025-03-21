@@ -38,7 +38,6 @@ def chat_ai():
         limit=50,
         score_threshold=0.5
     )
-    
     # B2. Tạo context từ các tài liệu tìm được
     context = " ".join([doc.payload['content'] for doc in contexts])
     # Gọi API Gemini của Google để nhận phản hồi
@@ -50,12 +49,14 @@ def chat_ai():
 def insert_from_url_route():
     data = request.get_json()
     url = data.get('url')
+    title = data.get('title')
+    query_selector = data.get('query_selector')
 
     if not url:
         return jsonify({"error": "URL is required"}), 400
 
     # Gọi hàm để chèn dữ liệu từ URL vào Qdrant
-    if not insert_from_url(url, qdrant_client, collection_name):
+    if not insert_from_url(url, qdrant_client, collection_name, query_selector, title):
         return jsonify({"error": f"Failed to insert data from URL: {url}"}), 500
     return jsonify({"message": f"Data inserted successfully from URL: {url}"}), 200
 
@@ -63,11 +64,11 @@ def insert_from_url_route():
 def insert_from_content_route():
     data = request.get_json()
     content = data.get('content')
-
+    title = data.get('title')
     if not content:
         return jsonify({"error": "Content is required"}), 400
 
-    if not insert_from_content(content, qdrant_client, collection_name):
+    if not insert_from_content(content, qdrant_client, collection_name, title):
         return jsonify({"error": f"Failed to insert data from content"}), 500
     return jsonify({"message": f"Data inserted successfully from content"}), 200
 

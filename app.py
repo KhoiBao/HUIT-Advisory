@@ -1,8 +1,10 @@
 import os
 from flask import Flask, request, jsonify, render_template, send_from_directory
+from flask_cors import CORS
 from routes.chat import chat_bp
 
 app = Flask(__name__)
+CORS(app)
 app.register_blueprint(chat_bp)
 
 @app.route('/')
@@ -43,5 +45,5 @@ def receive_message():
 
 if __name__ == "__main__":
     # Lấy giá trị port từ biến môi trường PORT, hoặc dùng 10000 nếu không có (chỉ dùng cho local)
-    port = int(os.getenv("PORT", 10000))
+    port = int(os.getenv("PORT", 8087))
     app.run(host="0.0.0.0", port=port)

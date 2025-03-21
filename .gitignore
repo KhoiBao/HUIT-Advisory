@@ -21,7 +21,7 @@ dist/
 build/
 
 # Tệp nhạy cảm
-#cfg.json
+cfg.json
 
 # Các tệp khác
 *.DS_Store
