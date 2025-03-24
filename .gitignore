@@ -26,3 +26,5 @@ cfg.json
 # Các tệp khác
 *.DS_Store
 *.swp
+
+flask_session

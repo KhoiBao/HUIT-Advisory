@@ -9743,6 +9743,15 @@
             <span id="send-btn" class="material-symbols-rounded">send</span>
         </div>
     </div>
+
+    <script>
+        window.addEventListener('load', () => {
+            fetch('/reset-context', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => console.log(data.message))
+                .catch(err => console.error(err));
+        });
+    </script>
 </body>
 
 </html>

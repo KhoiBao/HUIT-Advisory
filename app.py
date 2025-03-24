@@ -1,10 +1,23 @@
 import os
 from flask import Flask, request, jsonify, render_template, send_from_directory
+from flask_session import Session
 from flask_cors import CORS
 from routes.chat import chat_bp
 
 app = Flask(__name__)
-CORS(app)
+app.secret_key = os.urandom(24)  # Tạo một secret key ngẫu nhiên
+app.config['SESSION_TYPE'] = 'filesystem'
+app.config['SESSION_FILE_DIR'] = './flask_session/'  # Thêm đường dẫn để lưu trữ session
+app.config['SESSION_PERMANENT'] = False  # Đặt session không vĩnh viễn
+app.config['SESSION_USE_SIGNER'] = True  # Sử dụng signer cho session
+app.config['SESSION_COOKIE_SAMESITE'] = 'None'
+app.config['SESSION_COOKIE_SECURE'] = True
+Session(app)
+CORS(
+    app,
+    supports_credentials=True,
+    origins="*"
+)
 app.register_blueprint(chat_bp)
 
 @app.route('/')

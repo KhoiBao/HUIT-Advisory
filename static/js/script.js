@@ -35,6 +35,7 @@ const generateResponse = (chatElement, userMessage) => {
         headers: {
             "Content-Type": "application/json",
         },
+        credentials: "include",
     };
 
     // Gửi yêu cầu GET đến API và xử lý phản hồi theo kiểu stream
