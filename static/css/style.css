@@ -64,6 +64,7 @@ body.show-chatbot .chatbot {
     opacity       : 1;
     pointer-events: auto;
     transform     : scale(1);
+    z-index       : 99999;
 }
 
 .chatbot header {
