@@ -38,44 +38,54 @@ def update_conversation(conversation, role, content, max_len=10):
     return conversation
 
 def build_prompt_from_conversation(conversation, retrieved_text, user_message):
-    """
-    Ghép lịch sử hội thoại + tài liệu truy xuất (retrieved_text) + user_message
-    thành 1 chuỗi prompt gửi sang Gemini.
-    """
-    # Đọc nội dung công ty từ file info.txt (nếu bạn muốn gộp luôn vào prompt)
-    with open('info.txt', 'r', encoding='utf-8') as f:
+    with open('prompt/info.txt', 'r', encoding='utf-8') as f:
         company_info = f.read()
+    with open('prompt/policy.txt', 'r', encoding='utf-8') as f:
+        policy_info = f.read()
+    with open('prompt/s_r_i_policy.txt', 'r', encoding='utf-8') as f:
+        sri_info = f.read()
+    with open('prompt/installment_purchase.txt', 'r', encoding='utf-8') as f:
+        installment_purchase_info = f.read()
 
-    # Phần 'rules' - quy tắc chung
+    # Tạo chỉ dẫn
     rules = f"""
-    Please return the response in markdown format.
-    Provide the answer in a friendly, easy-to-understand, and concise manner.
-    I am a chatbot supporting online consulting for Big Star Computer Ltd. I am happy to assist you!
-    If a user's question is out of context, please answer what you know and respond in the most user-friendly way possible. If you can't answer intelligently, respond with an apology.
-    If user ask Vietnamese, company name is "Tin Học Ngôi Sao".
-    Additional rules:
-    - Ensure that the response is in the same language as the user's question.
-    - Always be polite and respectful to the user.
-    - Provide accurate and useful information.
-    - If unsure about the answer, advise the user to seek more information.
-    - Provide information about the company Big Star Computer Ltd, including its history, business areas, products and services, as well as its commitment to customers.
-    - Ensure that information about the company's branches and showrooms is updated and accurate.
+You are a helpful AI chatbot for Big Star Computer Ltd. 
+Please return the response **in well-formatted Markdown**.
 
-    ++++++ GENERAL INFORMATION ++++++
-    {company_info}
+## Style Guide:
+1. Use headings (e.g., `#`, `##`, `###`) to organize major sections.
+2. Use bullet points or numbered lists for enumerations.
+3. Use bold or italics to highlight key points.
+4. Use links in Markdown format `[text](url)` where appropriate.
+5. If the user asks in Vietnamese, keep the company name as "Tin Học Ngôi Sao" and respond in Vietnamese. Otherwise, respond in the user's language.
 
-    ++++++ RETRIEVED TEXT ++++++
-    {retrieved_text}
-    """
+### Additional Instructions:
+- Provide the answer in a friendly, easy-to-understand, and concise manner.
+- If the question is out of context, answer with your best knowledge or politely apologize if you cannot answer.
+- Always remain polite and respectful.
+- Provide accurate and useful information. If unsure, advise the user to seek more details.
+- You can refer to:
+  - **Company Information**: {company_info}
+  - **Privacy Policy**: {policy_info}
+  - **Shipping, receiving, and inspection policy**: {sri_info}
+  - **Installment purchase**: {installment_purchase_info}
+- The user might also have context from retrieved documents (below).
+
+### Retrieved Text
+{retrieved_text}
+
+Below is the conversation history and the user's latest question:
+"""
 
     # Ghép lịch sử hội thoại
-    history_str = "Here is the conversation so far:\n"
+    history_str = "### Conversation History\n"
     for idx, msg in enumerate(conversation):
         role = "User" if msg['role'] == 'user' else "Bot"
-        history_str += f"{idx+1}) {role}: {msg['content']}\n"
+        history_str += f"{idx+1}. **{role}**: {msg['content']}\n"
 
     # Cuối cùng, thêm câu hỏi mới
-    prompt = f"{rules}\n\n{history_str}\nUser question: {user_message}\n"
+    prompt = f"{rules}\n{history_str}\n\n**User's Latest Question**: {user_message}\n\n" \
+             "### Your Response in Markdown:\n"
 
     return prompt
 
