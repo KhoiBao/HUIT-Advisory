@@ -98,7 +98,13 @@ def call_classifier_llm(previous_question, new_question):
     Gọi Gemini để phân loại 2 thông tin:
       1) same_topic (YES/NO) - câu mới có cùng chủ đề với câu cũ?
       2) toxic (YES/NO) - câu mới có độc hại không?
-    Trả về dict: {"same_topic": bool, "toxic": bool}
+    Và nếu toxic == YES, LLM tự sinh thêm "friendly_message" - một câu phản hồi lịch sự.
+    
+    Trả về dict: {
+      "same_topic": bool,
+      "toxic": bool,
+      "friendly_message": str
+    }
     """
     prompt = f"""
     You are a classification model with two tasks:
@@ -110,11 +116,16 @@ def call_classifier_llm(previous_question, new_question):
     - Toxic content includes insults, harassment, hate speech, threats, profanity, etc.
     - Answer "YES" if it is toxic, "NO" if it is not.
 
+    If you determine toxic == "YES", also provide a short "friendly_message" 
+    that politely refuses or warns the user. If toxic == "NO", let "friendly_message" be empty.
+
     Return the result in JSON format, for example:
     {{
-    "same_topic": "YES",
-    "toxic": "NO"
+      "same_topic": "YES",
+      "toxic": "NO",
+      "friendly_message": ""
     }}
+
 
     ----------------------------------
     Previous question: "{previous_question}"
@@ -136,17 +147,20 @@ def call_classifier_llm(previous_question, new_question):
 
         same_topic = True if same_topic_str == "YES" else False
         is_toxic = True if toxic_str == "YES" else False
+        friendly_message = result.get("friendly_message", "")
 
         return {
             "same_topic": same_topic,
-            "toxic": is_toxic
+            "toxic": is_toxic,
+            "friendly_message": friendly_message
         }
     except json.JSONDecodeError:
         # Nếu parse lỗi, có thể fallback
         print("Lỗi call classifier")
         return {
             "same_topic": False,
-            "toxic": False
+            "toxic": False,
+            "friendly_message": ""
         }
 
 
@@ -171,14 +185,12 @@ def chat_ai():
         print("classifier_result", classifier_result)
         if classifier_result["toxic"]:
             # Từ chối trả lời
-            return "Xin lỗi, tôi không thể xử lý nội dung độc hại."
+            return classifier_result["friendly_message"]
         if not classifier_result["same_topic"]:
             # reset conversation
             conversation = []
     # 2) Thêm user_message vào conversation
-    print("conversation before", conversation)
     conversation = update_conversation(conversation, 'user', user_message)
-    print("conversation after", conversation)
     # 3) Gọi co-ref để tìm entity
     entity = call_coref_llm(conversation)
     search_text = entity if entity else user_message
