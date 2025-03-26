@@ -3,9 +3,11 @@ from qdrant_client import QdrantClient
 from qdrant_client.models import VectorParams, Distance
 from google import genai
 import json
+import re
 from services.vector_service import convert_to_vector
 from services.knowledge_service import insert_from_url, insert_from_content
-import re
+from services.prompt_service import build_prompt_from_conversation
+from services.conversation_service import update_conversation
 
 with open('cfg.json') as config_file:
     config = json.load(config_file)
@@ -27,68 +29,6 @@ if not qdrant_client.collection_exists(collection_name=collection_name):
 # Tạo một Blueprint cho chat
 chat_bp = Blueprint('chat', __name__)
 
-def update_conversation(conversation, role, content, max_len=10):
-    """
-    Thêm 1 tin nhắn {role: 'user'/'assistant', content: str} vào danh sách.
-    Giới hạn độ dài conversation = max_len.
-    """
-    conversation.append({'role': role, 'content': content})
-    if len(conversation) > max_len:
-        conversation.pop(0)  # Xoá tin cũ nhất
-    return conversation
-
-def build_prompt_from_conversation(conversation, retrieved_text, user_message):
-    with open('prompt/info.txt', 'r', encoding='utf-8') as f:
-        company_info = f.read()
-    with open('prompt/policy.txt', 'r', encoding='utf-8') as f:
-        policy_info = f.read()
-    with open('prompt/s_r_i_policy.txt', 'r', encoding='utf-8') as f:
-        sri_info = f.read()
-    with open('prompt/installment_purchase.txt', 'r', encoding='utf-8') as f:
-        installment_purchase_info = f.read()
-
-    # Tạo chỉ dẫn
-    rules = f"""
-You are a helpful AI chatbot for Big Star Computer Ltd. 
-Please return the response **in well-formatted Markdown**.
-
-## Style Guide:
-1. Use headings (e.g., `#`, `##`, `###`) to organize major sections.
-2. Use bullet points or numbered lists for enumerations.
-3. Use bold or italics to highlight key points.
-4. Use links in Markdown format `[text](url)` where appropriate.
-5. If the user asks in Vietnamese, keep the company name as "Tin Học Ngôi Sao" and respond in Vietnamese. Otherwise, respond in the user's language.
-
-### Additional Instructions:
-- Provide the answer in a friendly, easy-to-understand, and concise manner.
-- If the question is out of context, answer with your best knowledge or politely apologize if you cannot answer.
-- Always remain polite and respectful.
-- Provide accurate and useful information. If unsure, advise the user to seek more details.
-- You can refer to:
-  - **Company Information**: {company_info}
-  - **Privacy Policy**: {policy_info}
-  - **Shipping, receiving, and inspection policy**: {sri_info}
-  - **Installment purchase**: {installment_purchase_info}
-- The user might also have context from retrieved documents (below).
-
-### Retrieved Text
-{retrieved_text}
-
-Below is the conversation history and the user's latest question:
-"""
-
-    # Ghép lịch sử hội thoại
-    history_str = "### Conversation History\n"
-    for idx, msg in enumerate(conversation):
-        role = "User" if msg['role'] == 'user' else "Bot"
-        history_str += f"{idx+1}. **{role}**: {msg['content']}\n"
-
-    # Cuối cùng, thêm câu hỏi mới
-    prompt = f"{rules}\n{history_str}\n\n**User's Latest Question**: {user_message}\n\n" \
-             "### Your Response in Markdown:\n"
-
-    return prompt
-
 def call_gemini_api(prompt):
     client = genai.Client(api_key=config['gemini_api_key'])
 
@@ -108,9 +48,6 @@ def call_gemini_api(prompt):
     print("[Gemini response]:", response_text)
     return response_text
 
-import json
-from google import genai
-
 def call_coref_llm(conversation):
     """
     Gọi Gemini để xác định đối tượng (entity) mà câu user cuối
@@ -122,7 +59,6 @@ def call_coref_llm(conversation):
     last_user_msg = None
     second_last_user_msg = None
     user_count = 0
-    print("reversed(conversation)", conversation)
     for msg in reversed(conversation):
         if msg['role'] == 'user':
             if user_count == 0:
@@ -222,8 +158,6 @@ def chat_ai():
     
     # 1) Xác định có đổi chủ đề không (same_topic)
     conversation = session.get('conversation', [])
-    print("session", session)
-    print("conversation", conversation)
     if not conversation:
         conversation = []  # Khởi tạo conversation nếu chưa có
     previous_question = None
@@ -240,7 +174,6 @@ def chat_ai():
             return "Xin lỗi, tôi không thể xử lý nội dung độc hại."
         if not classifier_result["same_topic"]:
             # reset conversation
-            print("RESET", classifier_result["same_topic"])
             conversation = []
     # 2) Thêm user_message vào conversation
     print("conversation before", conversation)
