@@ -56,61 +56,55 @@ def call_gemini_api(prompt):
 def call_coref_llm(conversation):
     """
     Gọi Gemini để xác định đối tượng (final_object) mà câu user cuối đang đề cập,
-    dựa trên câu user trước (previous) và câu user hiện tại (current).
-    Trả về chuỗi final_object (ví dụ: "chuột văn phòng Fuhlen L102").
-    Nếu không xác định được, trả về chuỗi rỗng "".
+    dựa trên nhiều câu user trước đó (tối đa 3 câu), nhấn mạnh quy tắc:
+      - Nếu câu cuối có tên sản phẩm cụ thể => final_object = tên đó
+      - Nếu câu cuối mơ hồ (dùng "nó", "chuột đó", v.v.) => dựa vào câu trước
+      - Nếu không rõ => trả về chuỗi rỗng
+    Trả về final_object dưới dạng plain text
     """
 
-    # Tìm 2 câu user gần nhất
-    last_user_msg = None
-    second_last_user_msg = None
-    user_count = 0
-    for msg in reversed(conversation):
-        if msg['role'] == 'user':
-            if user_count == 0:
-                last_user_msg = msg['content']
-                user_count += 1
-            elif user_count == 1:
-                second_last_user_msg = msg['content']
-                break
-
-    if not last_user_msg:
+    # Lấy tối đa 3 câu user cuối
+    user_msgs = [msg['content'] for msg in conversation if msg['role'] == 'user']
+    if not user_msgs:
         return ""
 
-    logging.info("second_last_user_msg: %s", second_last_user_msg)
-    logging.info("last_user_msg: %s", last_user_msg)
+    # Tạo text liệt kê
+    # Ví dụ:
+    # 1) "chuột pc bên mình có những sản phẩm nào"
+    # 2) "cho tôi thông tin Chuột Văn Phòng Fuhlen L102"
+    # 3) "bảo hành ra sao?"
+    indexed_msgs = "\n".join([f"{i+1}) {m}" for i, m in enumerate(user_msgs)])
 
-    # Prompt cho LLM
+    # Prompt co-ref
     prompt = f"""
-You are a co-reference resolution model. 
-Your task is to determine the best final object that the user's current question is referring to, 
-based on both the previous user question and the current user question.
+You are a co-reference resolution model.
+Below are the last few user messages in the conversation:
 
-- Previous user question: "{second_last_user_msg or ''}"
-- Current user question: "{last_user_msg}"
+{indexed_msgs}
 
-Rules:
-1. If the current question already includes a more specific object name, choose that as the final object.
-2. If the current question is ambiguous or uses pronouns like "it," "that," "the mouse," etc., 
-   you may use the previous question's object or entity.
-3. If it's unclear or no object is identified, return an empty string.
+Task:
+1) Determine the most specific object or product the user's latest question (the last message above) is referring to.
+2) If the last message already includes a more specific product name, choose that name.
+3) If the last message is ambiguous or uses pronouns like "it," "that," "the mouse," etc., 
+   then look at previous messages to find the best matching object.
+4) If it's still unclear or no object is identified, return an empty string.
+
+Return only the final object as plain text. If no object is found, return an empty string.
 
 Examples:
-- Previous: "Information about Dell gaming mouse"
-- Current: "How much is it?"
+- (Previous) "Information about Dell gaming mouse"
+- (Current) "How much is it?"
   => final object: "Dell gaming mouse"
 
-- Previous: "chuột pc bên mình có những sản phẩm nào"
-- Current: "cho tôi thông tin Chuột Văn Phòng Fuhlen L102"
-  => final object: "Chuột Văn Phòng Fuhlen L102" 
-    (because the current question is more specific)
-
-Return only the final object as a plain string. If no object is found, return empty string.
+- (Previous) "chuột pc bên mình có những sản phẩm nào"
+- (Current) "cho tôi thông tin Chuột Văn Phòng Fuhlen L102"
+  => final object: "Chuột Văn Phòng Fuhlen L102"
 """
 
     entity_response = call_gemini_api(prompt)
     final_object = entity_response.strip()
     logging.info("[CoRef final_object]: %s", final_object)
+
     return final_object
 
 def call_classifier_llm(previous_question, new_question):
