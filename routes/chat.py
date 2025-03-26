@@ -9,6 +9,11 @@ from services.knowledge_service import insert_from_url, insert_from_content
 from services.prompt_service import build_prompt_from_conversation
 from services.conversation_service import update_conversation
 
+import logging
+# Cấu hình logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+
 with open('cfg.json') as config_file:
     config = json.load(config_file)
 
@@ -45,17 +50,18 @@ def call_gemini_api(prompt):
         contents=contents
     )
     response_text = response.text
-    print("[Gemini response]:", response_text)
+    logging.info("[Gemini response]: %s", response_text)
     return response_text
 
 def call_coref_llm(conversation):
     """
-    Gọi Gemini để xác định đối tượng (entity) mà câu user cuối
-    đang ám chỉ, dựa trên hội thoại trước đó.
-    Trả về chuỗi entity, ví dụ: "chuột gaming dell".
-    Nếu không tìm được, trả về "".
+    Gọi Gemini để xác định đối tượng (final_object) mà câu user cuối đang đề cập,
+    dựa trên câu user trước (previous) và câu user hiện tại (current).
+    Trả về chuỗi final_object (ví dụ: "chuột văn phòng Fuhlen L102").
+    Nếu không xác định được, trả về chuỗi rỗng "".
     """
-    # Lấy 2 câu user gần nhất
+
+    # Tìm 2 câu user gần nhất
     last_user_msg = None
     second_last_user_msg = None
     user_count = 0
@@ -70,28 +76,42 @@ def call_coref_llm(conversation):
 
     if not last_user_msg:
         return ""
-    print("second_last_user_msg", second_last_user_msg)
-    print("last_user_msg", last_user_msg)
+
+    logging.info("second_last_user_msg: %s", second_last_user_msg)
+    logging.info("last_user_msg: %s", last_user_msg)
+
+    # Prompt cho LLM
     prompt = f"""
-    You are a co-reference resolution model.
-    Your task is to find the entity that the user's last question refers to, based on the previous conversation.
+You are a co-reference resolution model. 
+Your task is to determine the best final object that the user's current question is referring to, 
+based on both the previous user question and the current user question.
 
-    - Previous user question: "{second_last_user_msg or ''}"
-    - Current user question: "{last_user_msg}"
+- Previous user question: "{second_last_user_msg or ''}"
+- Current user question: "{last_user_msg}"
 
-    Return the entity (object) that the current user question is referring to.
-    If it's unclear, return an empty string.
+Rules:
+1. If the current question already includes a more specific object name, choose that as the final object.
+2. If the current question is ambiguous or uses pronouns like "it," "that," "the mouse," etc., 
+   you may use the previous question's object or entity.
+3. If it's unclear or no object is identified, return an empty string.
 
-    Example:
-    - Previous: "Information about Dell gaming mouse"
-    - Current: "How much is it?"
-    - Return: "Dell gaming mouse"
-    """
+Examples:
+- Previous: "Information about Dell gaming mouse"
+- Current: "How much is it?"
+  => final object: "Dell gaming mouse"
+
+- Previous: "chuột pc bên mình có những sản phẩm nào"
+- Current: "cho tôi thông tin Chuột Văn Phòng Fuhlen L102"
+  => final object: "Chuột Văn Phòng Fuhlen L102" 
+    (because the current question is more specific)
+
+Return only the final object as a plain string. If no object is found, return empty string.
+"""
 
     entity_response = call_gemini_api(prompt)
-    entity = entity_response.strip().lower()
-    print("[CoRef entity]:", entity)
-    return entity
+    final_object = entity_response.strip()
+    logging.info("[CoRef final_object]: %s", final_object)
+    return final_object
 
 def call_classifier_llm(previous_question, new_question):
     """
@@ -137,7 +157,7 @@ def call_classifier_llm(previous_question, new_question):
     response = call_gemini_api(prompt)
     # Lấy text trả về
     response_text = response.strip()
-    print("[Gemini Classifier Response]:", response_text)
+    logging.info("[Gemini Classifier Response]: %s", response_text)
 
     try:
         cleaned_text = re.sub(r"^```(\w+)?|```$", "", response_text, flags=re.MULTILINE).strip()
@@ -156,7 +176,7 @@ def call_classifier_llm(previous_question, new_question):
         }
     except json.JSONDecodeError:
         # Nếu parse lỗi, có thể fallback
-        print("Lỗi call classifier")
+        logging.error("Lỗi call classifier")
         return {
             "same_topic": False,
             "toxic": False,
@@ -182,7 +202,7 @@ def chat_ai():
 
     if previous_question:
         classifier_result = call_classifier_llm(previous_question, user_message)
-        print("classifier_result", classifier_result)
+        logging.info("classifier_result: %s", classifier_result)
         if classifier_result["toxic"]:
             # Từ chối trả lời
             return classifier_result["friendly_message"]
@@ -201,10 +221,11 @@ def chat_ai():
         collection_name=collection_name,
         query_vector=query_vector,
         limit=50,
-        score_threshold=0.5
+        score_threshold=0.2
     )
     # Lấy text từ các doc
     retrieved_text = " ".join([doc.payload['content'] for doc in contexts])
+    logging.info("retrieved_text count: %s", len(contexts))
     # Xây dựng prompt (gồm rules, info, conversation history, retrieved_text, user_message)
     prompt = build_prompt_from_conversation(conversation, retrieved_text, user_message)
     # Gọi Gemini
