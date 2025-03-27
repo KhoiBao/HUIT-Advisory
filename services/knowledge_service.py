@@ -44,7 +44,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
 
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(body_content)
+        vector = convert_to_vector(body_content.lower())
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False
@@ -104,7 +104,7 @@ def insert_from_content(content: str, qdrant_client: QdrantClient, collection_na
     body_content = f"{title}\n{content}\n"
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(body_content)
+        vector = convert_to_vector(body_content.lower())
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False

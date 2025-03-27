@@ -210,12 +210,12 @@ def chat_ai():
     search_text = entity if entity else user_message
 
     # 4) RAG: Truy vấn Qdrant
-    query_vector = convert_to_vector(search_text)
+    query_vector = convert_to_vector(search_text.lower())
     contexts = qdrant_client.search(
         collection_name=collection_name,
         query_vector=query_vector,
         limit=50,
-        score_threshold=0.2
+        score_threshold=0.4
     )
     # Lấy text từ các doc
     retrieved_text = " ".join([doc.payload['content'] for doc in contexts])
