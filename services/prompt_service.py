@@ -1,3 +1,18 @@
+import os
+import datetime
+
+def save_prompt_to_log(prompt):
+    # Tạo thư mục log nếu chưa tồn tại
+    log_dir = "log_prompt"
+    os.makedirs(log_dir, exist_ok=True)
+
+    # Lấy thời gian hiện tại và tạo tên file theo định dạng YYYYMMDD_HHMMSS.txt
+    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    log_filename = os.path.join(log_dir, f"{timestamp}.txt")
+
+    # Ghi prompt vào file
+    with open(log_filename, "w", encoding="utf-8") as log_file:
+        log_file.write(prompt)
 
 def build_prompt_from_conversation(conversation, retrieved_text, user_message):
     with open('prompt/info.txt', 'r', encoding='utf-8') as f:
@@ -34,22 +49,44 @@ SECTION B: ADDITIONAL INSTRUCTIONS
   - Installment Purchase: {installment_purchase_info}
 """
 
-    # SECTION C: Retrieved Documents
+    # SECTION C: Retrieved Documents (shop data)
     retrieved_section = f"""
 SECTION C: RETRIEVED DOCUMENTS
 {retrieved_text}
 """
 
-    # SECTION D: Conversation History
+    # SECTION D: Conversation History (including context if available)
     history_header = "SECTION D: CONVERSATION HISTORY"
-    history_str = [f"{idx+1}. **{'User' if msg['role'] == 'user' else 'Bot'}**: {msg['content']}"
-                   for idx, msg in enumerate(conversation)]
+    history_str = []
+    for idx, msg in enumerate(conversation):
+        role_label = "User" if msg['role'] == 'user' else "Bot"
+        # Nếu có trường 'context' trong msg, thêm vào hiển thị
+        context_text = f" [Context: {msg['context']}]" if 'context' in msg and msg['context'] else ""
+        history_str.append(f"{idx+1}. **{role_label}**: {msg['content']}.{context_text}")
     conversation_text = "\n".join(history_str)
 
     # SECTION E: User's Latest Question
     question_section = f"""
 SECTION E: USER'S LATEST QUESTION
 {user_message}
+"""
+
+    # SECTION F: Task Instructions (gộp tất cả yêu cầu)
+    task_instructions = """
+SECTION F: TASK INSTRUCTIONS
+Based on the conversation history above, the retrieved shop data, and the user's latest question, please perform the following tasks:
+
+1. Evaluate whether the user's latest question is on-topic and non-toxic.
+   - If the question is off-topic, respond with a polite apology indicating that you cannot address the request.
+   - If the question contains toxic content, respond with a friendly message politely refusing to process the content.
+2. If the question is on-topic and non-toxic, determine the final product or object the user is referring to.
+   - Analyze both the user's latest question and the previous conversation (including any context provided) to identify the most specific object.
+3. Provide a concise and accurate final answer in well-formatted Markdown that summarizes the key information about the identified product.
+   - Your answer should be brief, clear, and cover all necessary details.
+4. Ensure that your response is in the same language as the user's latest question.
+5. Follow all style guidelines provided in SECTION A.
+
+Please ensure your response strictly follows these instructions.
 """
 
     # Final assembly
@@ -66,7 +103,7 @@ SECTION E: USER'S LATEST QUESTION
 
 {question_section}
 
-SECTION F: INSTRUCTIONS FOR YOUR RESPONSE
-Please provide your answer in well-formatted Markdown, following the style guide above.
+{task_instructions}
 """
+    save_prompt_to_log(prompt)
     return prompt

@@ -53,179 +53,33 @@ def call_gemini_api(prompt):
     logging.info("[Gemini response]: %s", response_text)
     return response_text
 
-def call_coref_llm(conversation):
-    """
-    Gọi Gemini để xác định đối tượng (final_object) mà câu user cuối đang đề cập,
-    dựa trên nhiều câu user trước đó (tối đa 3 câu), nhấn mạnh quy tắc:
-      - Nếu câu cuối có tên sản phẩm cụ thể => final_object = tên đó
-      - Nếu câu cuối mơ hồ (dùng "nó", "chuột đó", v.v.) => dựa vào câu trước
-      - Nếu không rõ => trả về chuỗi rỗng
-    Trả về final_object dưới dạng plain text
-    """
-
-    # Lấy tối đa 3 câu user cuối
-    user_msgs = [msg['content'] for msg in conversation if msg['role'] == 'user']
-    if not user_msgs:
-        return ""
-
-    # Tạo text liệt kê
-    # Ví dụ:
-    # 1) "chuột pc bên mình có những sản phẩm nào"
-    # 2) "cho tôi thông tin Chuột Văn Phòng Fuhlen L102"
-    # 3) "bảo hành ra sao?"
-    indexed_msgs = "\n".join([f"{i+1}) {m}" for i, m in enumerate(user_msgs)])
-
-    # Prompt co-ref
-    prompt = f"""
-You are a co-reference resolution model.
-Below are the last few user messages in the conversation:
-
-{indexed_msgs}
-
-Task:
-1) Determine the most specific object or product the user's latest question (the last message above) is referring to.
-2) If the last message already includes a more specific product name, choose that name.
-3) If the last message is ambiguous or uses pronouns like "it," "that," "the mouse," etc., 
-   then look at previous messages to find the best matching object.
-4) If it's still unclear or no object is identified, return an empty string.
-
-Return only the final object as plain text. If no object is found, return an empty string.
-
-Examples:
-- (Previous) "Information about Dell gaming mouse"
-- (Current) "How much is it?"
-  => final object: "Dell gaming mouse"
-
-- (Previous) "chuột pc bên mình có những sản phẩm nào"
-- (Current) "cho tôi thông tin Chuột Văn Phòng Fuhlen L102"
-  => final object: "Chuột Văn Phòng Fuhlen L102"
-"""
-
-    entity_response = call_gemini_api(prompt)
-    final_object = entity_response.strip()
-    logging.info("[CoRef final_object]: %s", final_object)
-
-    return final_object
-
-def call_classifier_llm(previous_question, new_question):
-    """
-    Gọi Gemini để phân loại 2 thông tin:
-      1) same_topic (YES/NO) - câu mới có cùng chủ đề với câu cũ?
-      2) toxic (YES/NO) - câu mới có độc hại không?
-    Và nếu toxic == YES, LLM tự sinh thêm "friendly_message" - một câu phản hồi lịch sự.
-    
-    Trả về dict: {
-      "same_topic": bool,
-      "toxic": bool,
-      "friendly_message": str
-    }
-    """
-    prompt = f"""
-    You are a classification model with two tasks:
-
-    1) Determine whether the new question is on the same topic as the previous question.
-    - Answer "YES" if they share the same topic, "NO" if they differ.
-
-    2) Determine whether the new question contains harmful (toxic) content.
-    - Toxic content includes insults, harassment, hate speech, threats, profanity, etc.
-    - Answer "YES" if it is toxic, "NO" if it is not.
-
-    If you determine toxic == "YES", also provide a short "friendly_message" 
-    that politely refuses or warns the user. If toxic == "NO", let "friendly_message" be empty.
-
-    Return the result in JSON format, for example:
-    {{
-      "same_topic": "YES",
-      "toxic": "NO",
-      "friendly_message": ""
-    }}
-
-
-    ----------------------------------
-    Previous question: "{previous_question}"
-    Current question: "{new_question}"
-    ----------------------------------
-    Please respond strictly in the specified JSON format.
-    """
-
-    response = call_gemini_api(prompt)
-    # Lấy text trả về
-    response_text = response.strip()
-    logging.info("[Gemini Classifier Response]: %s", response_text)
-
-    try:
-        cleaned_text = re.sub(r"^```(\w+)?|```$", "", response_text, flags=re.MULTILINE).strip()
-        result = json.loads(cleaned_text)
-        same_topic_str = result.get("same_topic", "NO").upper()
-        toxic_str = result.get("toxic", "NO").upper()
-
-        same_topic = True if same_topic_str == "YES" else False
-        is_toxic = True if toxic_str == "YES" else False
-        friendly_message = result.get("friendly_message", "")
-
-        return {
-            "same_topic": same_topic,
-            "toxic": is_toxic,
-            "friendly_message": friendly_message
-        }
-    except json.JSONDecodeError:
-        # Nếu parse lỗi, có thể fallback
-        logging.error("Lỗi call classifier")
-        return {
-            "same_topic": False,
-            "toxic": False,
-            "friendly_message": ""
-        }
-
-
 @chat_bp.route('/chat-ai', methods=['GET'])
 def chat_ai():
     user_message = request.args.get('message', '').strip()
     if not user_message:
         return jsonify({"error": "No message provided"}), 400
     
-    # 1) Xác định có đổi chủ đề không (same_topic)
     conversation = session.get('conversation', [])
     if not conversation:
         conversation = []  # Khởi tạo conversation nếu chưa có
-    previous_question = None
-    for msg in reversed(conversation):
-        if msg['role'] == 'user':
-            previous_question = msg['content']
-            break
 
-    if previous_question:
-        classifier_result = call_classifier_llm(previous_question, user_message)
-        logging.info("classifier_result: %s", classifier_result)
-        if classifier_result["toxic"]:
-            # Từ chối trả lời
-            return classifier_result["friendly_message"]
-        if not classifier_result["same_topic"]:
-            # reset conversation
-            conversation = []
-    # 2) Thêm user_message vào conversation
-    conversation = update_conversation(conversation, 'user', user_message)
-    # 3) Gọi co-ref để tìm entity
-    entity = call_coref_llm(conversation)
-    search_text = entity if entity else user_message
-
-    # 4) RAG: Truy vấn Qdrant
-    query_vector = convert_to_vector(search_text.lower())
+    query_vector = convert_to_vector(user_message.lower())
     contexts = qdrant_client.search(
         collection_name=collection_name,
         query_vector=query_vector,
-        limit=50,
+        limit=5,
         score_threshold=0.4
     )
-    # Lấy text từ các doc
+
     retrieved_text = " ".join([doc.payload['content'] for doc in contexts])
+    conversation = update_conversation(conversation, 'user', user_message, retrieved_text)
     logging.info("retrieved_text count: %s", len(contexts))
     # Xây dựng prompt (gồm rules, info, conversation history, retrieved_text, user_message)
     prompt = build_prompt_from_conversation(conversation, retrieved_text, user_message)
     # Gọi Gemini
     gemini_reply = call_gemini_api(prompt)
     # Lưu câu trả lời vào conversation
-    conversation = update_conversation(conversation, 'assistant', gemini_reply)
+    conversation = update_conversation(conversation, 'assistant', gemini_reply, "")
     # Cập nhật session
     session['conversation'] = conversation
     return gemini_reply
