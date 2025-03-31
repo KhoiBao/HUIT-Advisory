@@ -8,6 +8,7 @@ from services.vector_service import convert_to_vector
 from services.knowledge_service import insert_from_url, insert_from_content
 from services.prompt_service import build_prompt_from_conversation
 from services.conversation_service import update_conversation
+from services.crawl_service import crawl_sitemap_and_insert
 
 import logging
 # Cấu hình logging
@@ -115,3 +116,8 @@ def insert_from_content_route():
 def reset_context():
     session.pop('conversation', None)
     return jsonify({"message": "Conversation reset on page load."}), 200
+
+@chat_bp.route('/crawl')
+def crawl():
+    crawl_sitemap_and_insert("https://tinhocngoisao.com/sitemap.xml", qdrant_client, collection_name)
+    return ""

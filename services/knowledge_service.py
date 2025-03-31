@@ -29,6 +29,10 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
 
     # Xử lý HTML với BeautifulSoup
     soup = BeautifulSoup(response.text, 'html.parser')
+    if not title or title.get_text(strip=True) == '':
+        alt_title = soup.select_one('.title.pdTitle')
+        if alt_title:
+            title = alt_title.get_text(strip=True)
     # Lấy khối theo query_selector
     selected_block = soup.select_one(query_selector)
     if query_selector and selected_block:
