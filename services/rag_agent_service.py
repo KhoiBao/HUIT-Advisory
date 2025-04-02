@@ -65,8 +65,16 @@ class RAGAgent:
         """
         Xử lý đồng tham chiếu + tạo prompt + chạy LLM.
         """
-        prompt = self.build_prompt(conversation, user_message)
-        return self.agent.run(prompt)
+        try:
+            prompt = self.build_prompt(conversation, user_message)
+            return self.agent.run(prompt)
+        except Exception as e:
+            logging.error("err >> ", e)
+            if "iteration limit" in str(e).lower():
+                return """
+                Final Answer: Chào bạn! Tôi không tìm thấy thông tin về yêu cầu của bạn trong cơ sở tri thức của tôi. Bạn có muốn hỏi về sản phẩm khác hoặc cần hỗ trợ thêm không?
+                """
+            raise e
 
     def build_prompt(self, conversation, user_message):
         return build_prompt_from_conversation(conversation, "", user_message)
