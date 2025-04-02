@@ -5,6 +5,7 @@ from bs4 import BeautifulSoup
 import numpy as np
 from qdrant_client import QdrantClient
 from services.vector_service import convert_to_vector
+import time
 
 def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str, query_selector: str, title: str) -> bool:
     """
@@ -20,6 +21,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
         bool: True nếu upsert thành công, ngược lại False.
     """
     # Lấy dữ liệu từ URL
+    time.sleep(1)
     try:
         response = requests.get(url)
         response.raise_for_status()
@@ -29,10 +31,13 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
 
     # Xử lý HTML với BeautifulSoup
     soup = BeautifulSoup(response.text, 'html.parser')
-    if not title or title.get_text(strip=True) == '':
+    if not title or title == '':
         alt_title = soup.select_one('.title.pdTitle')
         if alt_title:
             title = alt_title.get_text(strip=True)
+        else:
+            logging.error(f"Title >> Lỗi khi lấy dữ liệu từ URL {url}")
+            return False
     # Lấy khối theo query_selector
     selected_block = soup.select_one(query_selector)
     if query_selector and selected_block:
@@ -48,7 +53,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
 
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(body_content.lower())
+        vector = convert_to_vector(title.lower())
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False
@@ -72,6 +77,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
         "vector": vector.tolist(),
         "payload": {
             "url": url,
+            "title": title,
             "content": body_content
         }
     }

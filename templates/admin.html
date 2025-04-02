@@ -19,7 +19,7 @@
         <h1>Import From URL</h1>
         <form id="urlForm">
             <div class="form-group">
-                <input type="text" class="form-control" id="title" name="title" placeholder="Nhập Title ..." required>
+                <input type="text" class="form-control" id="title" name="title" placeholder="Nhập Title ...">
             </div>
             <div class="form-group">
                 <input type="text" class="form-control" id="url" name="url" placeholder="Nhập URL ..." required>
@@ -67,36 +67,6 @@
                             $('#url').val(''); // Xóa nội dung trường nhập URL
                             $('#title').val(''); // Xóa nội dung trường nhập Title
                             $('#query_selector').val(''); // Xóa nội dung trường nhập Query Selector
-                        });
-                    },
-                    error: function (xhr) {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Lỗi!',
-                            text: xhr.responseJSON.error
-                        });
-                    }
-                });
-            });
-
-            $('#contentForm').on('submit', function (event) {
-                event.preventDefault(); // Ngăn chặn hành động gửi biểu mẫu mặc định
-
-                const content = $('#content').val();
-                const title = $('#title').val();
-                $.ajax({
-                    url: "{{ url_for('chat.insert_from_content_route') }}",  // Gọi API insert_from_content_route
-                    type: "POST",
-                    contentType: "application/json",
-                    data: JSON.stringify({ content: content, title: title }),
-                    success: function (response) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: 'Thành công!',
-                            text: response.message
-                        }).then(() => {
-                            $('#content').val(''); // Xóa nội dung trường nhập Content
-                            $('#title').val(''); // Xóa nội dung trường nhập Title
                         });
                     },
                     error: function (xhr) {
