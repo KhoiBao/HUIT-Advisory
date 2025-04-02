@@ -63,15 +63,12 @@ SECTION E: USER'S LATEST QUESTION
     # SECTION F: Task Instructions
     task_instructions = """
 SECTION F: TASK INSTRUCTIONS
-For every query, you must always first call the tool QdrantQuery to retrieve additional shop data, even if the product information seems sufficient.
-1. Do not provide a final answer without first calling the tool QdrantQuery.
-2. To call the tool, include the following in your response:
+1. For every query, first call the tool QdrantQuery to retrieve additional shop data.
+2. To call the tool, include ONLY the following in your response and stop:
    Action: QdrantQuery
    Action Input: "<appropriate query based on the user's question in Vietnamese>"
-3. Once you receive the additional data from Qdrant, then provide a concise, clear, and friendly final answer in Markdown that summarizes the key information about the identified product.
-4. Your final output must include a "Final Answer:" section with your complete response and no intermediate tool calls.
-
-Please strictly follow these instructions.
+3. Do not include any "Final Answer" until you receive the data from QdrantQuery.
+4. After receiving the data, provide a concise, clear, and friendly final answer in Markdown with a "Final Answer:" section.
 """
 
     # Lắp ráp prompt cuối cùng
