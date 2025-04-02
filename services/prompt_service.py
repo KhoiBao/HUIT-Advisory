@@ -67,8 +67,9 @@ SECTION F: TASK INSTRUCTIONS
 2. To call the tool, include ONLY the following in your response and stop:
    Action: QdrantQuery
    Action Input: "<appropriate query based on the user's question in Vietnamese>"
-3. Do not include any "Final Answer" until you receive the data from QdrantQuery.
-4. After receiving the data, provide a concise, clear, and friendly final answer in Markdown with a "Final Answer:" section.
+3. Do not call QdrantQuery again if it has already been called for the current query.
+4. If QdrantQuery returns no data (e.g., empty results or "Không tìm thấy thông tin"), proceed directly to step 5 without further tool calls.
+5. After receiving the data from QdrantQuery (or if no data is found), provide a concise, clear, and friendly final answer in Markdown with a "Final Answer:" section. If no data is found, politely inform the user that no relevant information is available.
 """
 
     # Lắp ráp prompt cuối cùng
@@ -85,5 +86,5 @@ SECTION F: TASK INSTRUCTIONS
 
 {task_instructions}
 """
-    save_prompt_to_log(prompt)
+    # save_prompt_to_log(prompt)
     return prompt
