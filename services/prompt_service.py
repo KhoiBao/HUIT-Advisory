@@ -47,6 +47,15 @@ SECTION B: ADDITIONAL INSTRUCTIONS
   - Installment Purchase: {installment_purchase_info}
 """
 
+    if retrieved_text:
+        retrieved_section = f"""
+SECTION C: RETRIEVED SHOP DATA
+Dưới đây là dữ liệu đã được truy xuất từ Qdrant liên quan đến câu hỏi:
+{retrieved_text}
+"""
+    else:
+        retrieved_section = ""
+
     # SECTION D: Conversation History
     history_header = "SECTION D: CONVERSATION HISTORY"
     history_str = []
@@ -80,6 +89,8 @@ SECTION F: TASK INSTRUCTIONS
 
 {additional_instructions}
 
+{retrieved_section}
+
 {history_header}
 {conversation_text}
 
@@ -87,5 +98,5 @@ SECTION F: TASK INSTRUCTIONS
 
 {task_instructions}
 """
-    # save_prompt_to_log(prompt)
+    #save_prompt_to_log(prompt)
     return prompt

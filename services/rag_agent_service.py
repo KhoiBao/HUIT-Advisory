@@ -38,9 +38,9 @@ class RAGAgent:
             tools=[self.qdrant_tool],
             llm=self.llm,
             agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
-            verbose=True,
+            # verbose=True,
             handle_parsing_errors=True,
-            max_iterations=3
+            max_iterations=2
         )
 
     def query_qdrant(self, query: str) -> str:
