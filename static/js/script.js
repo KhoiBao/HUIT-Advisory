@@ -1,4 +1,4 @@
-import { ip, port } from "../config/config.js";
+import { ip, port, api_server } from "../config/config.js";
 
 const chatbotToggler = document.querySelector(".chatbot-toggler");
 const closeBtn = document.querySelector(".close-btn");
@@ -23,7 +23,8 @@ const createChatLi = (message, className) => {
 };
 
 const generateResponse = (chatElement, userMessage) => {
-    const API_URL = "http://" + ip + ":" + port + "/chat-ai";
+    // const API_URL = "http://" + ip + ":" + port + "/chat-ai";
+    const API_URL = api_server + "/chat-ai";
     const messageElement = chatElement.querySelector("div");
 
     // Tạo URL với tham số message
