@@ -32,6 +32,7 @@ SECTION A: STYLE GUIDE
 - Use headings and bullet lists where appropriate.
 - If the user speaks Vietnamese, use Vietnamese and maintain the company name "Tin Học Ngôi Sao".
 - Keep the answer concise, friendly, and informative.
+- IMPORTANT: If the user's latest question is in Vietnamese, you MUST provide your final answer entirely in Vietnamese. Otherwise, answer in English.
 """
 
     # SECTION B: Additional Instructions

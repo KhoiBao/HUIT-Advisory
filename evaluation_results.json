@@ -1,0 +1,240 @@
+[
+  {
+    "question": "Mục đích thu thập thông tin cá nhân của khách hàng là gì?",
+    "ground_truth": "Chúng tôi thu thập thông tin cá nhân của khách hàng để hỗ trợ trong quá trình mua hàng, thanh toán và giao hàng; cung cấp thông tin về sản phẩm và dịch vụ theo yêu cầu; gửi thông báo về khuyến mãi và sản phẩm mới; giải quyết các vấn đề phát sinh khi khách hàng mua hàng.",
+    "response": "Chào bạn, theo chính sách của Tin Học Ngôi Sao, mục đích thu thập thông tin cá nhân của khách hàng bao gồm:\n\n*   Hỗ trợ khách hàng trong quá trình mua hàng, thanh toán và giao hàng.\n*   Cung cấp thông tin về sản phẩm và dịch vụ theo yêu cầu của khách hàng.\n*   Gửi thông báo về các chương trình khuyến mãi và sản phẩm mới.\n*   Giải quyết các vấn đề có thể phát sinh khi khách hàng mua hàng.",
+    "latency": 5.5559282302856445,
+    "bert_f1": 0.8714141249656677
+  },
+  {
+    "question": "Thông tin cá nhân của khách hàng được lưu trữ trong bao lâu?",
+    "ground_truth": "Thông tin cá nhân của khách hàng được lưu trữ cho đến khi khách hàng yêu cầu xóa hoặc tự đăng nhập để xóa. Trong mọi trường hợp, thông tin được bảo vệ theo chính sách bảo mật của Công ty TNHH Tin Học Ngôi Sao.",
+    "response": "Chào bạn,\n\nTheo chính sách bảo mật của Tin Học Ngôi Sao, dữ liệu cá nhân của khách hàng sẽ được lưu trữ cho đến khi khách hàng yêu cầu xóa hoặc tự đăng nhập để xóa. Trong mọi trường hợp, thông tin cá nhân sẽ được bảo vệ theo chính sách bảo mật dữ liệu của Công Ty TNHH Tin Học Ngôi Sao.\n\nHy vọng thông tin này hữu ích cho bạn!\n\n---\n\n*Dịch sang tiếng Anh:*\n\nHello,\n\nAccording to Big Star Computer's privacy policy, customer's personal data will be stored until the customer requests deletion or logs in to remove it themselves. In all cases, personal information will be protected according to the data privacy policy of Big Star Computer Co., Ltd.\n\nHope this information is helpful!",
+    "latency": 6.739703893661499,
+    "bert_f1": 0.7955589294433594
+  },
+  {
+    "question": "Thời gian giao hàng cho khách hàng ở các tỉnh xa là bao lâu?",
+    "ground_truth": "Thời gian giao hàng cho khách hàng ở các tỉnh xa dự kiến là 3–5 ngày, nhưng có thể thay đổi tùy thuộc vào tình trạng hàng hóa, thời tiết hoặc các yếu tố khách quan khác.",
+    "response": "Chào bạn,\n\nThời gian giao hàng cho khách hàng ở các tỉnh xa thường là 3–5 ngày sau khi đơn hàng được xử lý. Tuy nhiên, thời gian này có thể thay đổi tùy thuộc vào:\n\n*   **Địa điểm cụ thể:** Một số tỉnh thành có thể mất nhiều thời gian hơn do khoảng cách hoặc điều kiện vận chuyển.\n*   **Tình trạng hàng hóa:** Nếu sản phẩm bạn đặt không có sẵn, có thể cần thêm thời gian để điều phối.\n*   **Điều kiện thời tiết:** Thời tiết xấu có thể ảnh hưởng đến quá trình giao hàng.\n*   **Các yếu tố khách quan khác:** Các sự kiện bất khả kháng hoặc các vấn đề phát sinh trong quá trình vận chuyển.\n\nĐể biết thông tin chi tiết và chính xác nhất về thời gian giao hàng dự kiến cho đơn hàng của bạn, vui lòng liên hệ với bộ phận hỗ trợ khách hàng của Tin Học Ngôi Sao qua số điện thoại 1900 0243.\n\nCảm ơn bạn đã quan tâm đến Tin Học Ngôi Sao!",
+    "latency": 6.834285736083984,
+    "bert_f1": 0.7191707491874695
+  },
+  {
+    "question": "Khách hàng có quyền gì khi nhận hàng?",
+    "ground_truth": "Khi nhận hàng, khách hàng có quyền yêu cầu nhân viên giao hàng mở gói hàng để kiểm tra trước khi nhận. Nếu sản phẩm không đúng với đơn đặt hàng, khách hàng có quyền từ chối nhận và không phải thanh toán.",
+    "response": "Chào bạn, khi nhận hàng từ Tin Học Ngôi Sao, quý khách có các quyền sau:\n\n*   **Kiểm tra hàng:** Quý khách có quyền yêu cầu nhân viên giao hàng mở kiện hàng để kiểm tra trước khi nhận.\n*   **Từ chối nhận hàng:** Nếu sản phẩm không đúng với đơn hàng đã đặt, quý khách có quyền từ chối nhận và không phải thanh toán.\n*   **Đổi trả:** Nếu đã thanh toán trước mà đơn hàng không chính xác, quý khách có thể yêu cầu hoàn tiền hoặc giao lại sản phẩm đúng theo đơn hàng.\n*   **Khiếu nại:** Nếu có bất kỳ vấn đề gì phát sinh, quý khách có thể liên hệ với Tin Học Ngôi Sao qua email hanh.ntm@tinhocngoisao.vn hoặc số điện thoại hỗ trợ 1900 0243 để được giải quyết.\n\nHy vọng thông tin này hữu ích cho bạn!",
+    "latency": 6.001174211502075,
+    "bert_f1": 0.7584001421928406
+  },
+  {
+    "question": "Công ty TNHH Tin Học Ngôi Sao được thành lập vào năm nào?",
+    "ground_truth": "Công ty TNHH Tin Học Ngôi Sao được thành lập vào năm 2013.",
+    "response": "Công ty TNHH Tin Học Ngôi Sao được thành lập vào năm 2013.",
+    "latency": 5.725232124328613,
+    "bert_f1": 1.0
+  },
+  {
+    "question": "Công ty có bao nhiêu showroom và địa chỉ cụ thể là gì?",
+    "ground_truth": "Công ty có 5 showroom: Trụ sở chính tại 28 - 30 Trần Triệu Luật, Phường 6, Quận Tân Bình, TP. Hồ Chí Minh; Chi nhánh 2 tại 180 Lê Văn Việt, Phường Tăng Nhơn Phú B, Quận Thủ Đức, TP. Hồ Chí Minh; Chi nhánh 3 tại 474 Điện Biên Phủ, Phường 17, Quận Bình Thạnh, TP. Hồ Chí Minh; Chi nhánh 4 tại 198 Hoàng Văn Thụ, Phường 4, Quận Tân Bình, TP. Hồ Chí Minh; Chi nhánh 5 tại 138 - 140 Lý Thường Kiệt, Thắng Lợi, TP. Buôn Ma Thuột, Đắk Lắk.",
+    "response": "Chào bạn, Tin Học Ngôi Sao hiện có 5 showroom:\n\n*   **Trụ sở chính:** 28 - 30 Trần Triệu Luật, Phường 6, Quận Tân Bình, TP.HCM\n*   **Chi nhánh 2 (Di Động Việt):** 198 Hoàng Văn Thụ, Phường 4, Quận Tân Bình, TP.HCM\n*   **Chi nhánh 3:** 180 Lê Văn Việt, Phường Tăng Nhơn Phú B, TP. Thủ Đức, TP.HCM\n*   **Chi nhánh 4:** 474 Điện Biên Phủ, Phường 17, Quận Bình Thạnh, TP.HCM\n*   **Chi nhánh 5:** 138 - 140 Lý Thường Kiệt, Thắng Lợi, Thành phố Buôn Ma Thuột, Đắk Lắk\n\nHy vọng thông tin này hữu ích cho bạn!",
+    "latency": 6.2939300537109375,
+    "bert_f1": 0.8432031869888306
+  },
+  {
+    "question": "Điều kiện để mua hàng trả góp qua Home Credit là gì?",
+    "ground_truth": "Để mua hàng trả góp qua Home Credit, khách hàng cần trên 20 tuổi, kỳ hạn từ 6 - 9 - 12 tháng, trả trước từ 40% giá trị sản phẩm, và khoản trả trước tối thiểu là 2,000,000 VND.",
+    "response": "Để mua hàng trả góp qua Home Credit tại Tin Học Ngôi Sao, bạn cần đáp ứng các điều kiện sau:\n\n*   **Độ tuổi:** Trên 20 tuổi\n*   **Thời hạn trả góp:** 6 - 9 - 12 tháng\n*   **Trả trước:** Từ 40% giá trị sản phẩm\n*   **Trả trước tối thiểu:** 2.000.000 VND\n*   **Lãi suất:** 1.91%\n*   **Thủ tục/Giấy tờ:** CMND/CCCD",
+    "latency": 3.8389923572540283,
+    "bert_f1": 0.7468309998512268
+  },
+  {
+    "question": "Lãi suất khi mua hàng trả góp qua Mirae Asset là bao nhiêu?",
+    "ground_truth": "Lãi suất khi mua hàng trả góp qua Mirae Asset là 1.08%, với điều kiện trả trước 50% giá trị sản phẩm.",
+    "response": "Chào bạn,\n\nLãi suất khi mua trả góp qua Mirae Asset là 1.08%. Tuy nhiên, để được hưởng mức lãi suất này, bạn cần trả trước 50% giá trị sản phẩm và cung cấp đầy đủ các giấy tờ sau:\n\n*   CCCD (Căn cước công dân)\n*   Sổ hộ khẩu (hoặc bằng lái xe)\n*   Chứng minh nơi ở\n*   Chứng minh thu nhập\n\nNếu bạn cần thêm thông tin chi tiết, vui lòng liên hệ với các cửa hàng Tin Học Ngôi Sao theo số điện thoại sau:\n\n*   0899 000 001 - Tân Bình\n*   0899 000 003 - Quận 9\n*   0899 000 004 - Bình Thạnh\n\nHoặc liên hệ tư vấn trực tuyến:\n\n*   0901 813 448 (Ms. Nga)\n*   0909 111 940 (Mr. Tâm)\n\nCảm ơn bạn đã quan tâm đến sản phẩm và dịch vụ của Tin Học Ngôi Sao!",
+    "latency": 17.547234535217285,
+    "bert_f1": 0.7064332962036133
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chương trình khuyến mãi nào hiện tại không?",
+    "ground_truth": "Hiện tại, Tin Học Ngôi Sao đang có chương trình 'HOT Summer - Quà tưng bừng, không ngừng hạ giá!' với ưu đãi 'Deal Chồng Deal' - trợ giá đến 50%+++.",
+    "response": "Chào bạn,\n\nHiện tại, thông tin tìm kiếm không có chương trình khuyến mãi cụ thể nào được đề cập đến tại Tin Học Ngôi Sao. Để biết thêm chi tiết về các chương trình khuyến mãi hiện có, bạn có thể truy cập trang web của chúng tôi hoặc liên hệ trực tiếp với các chi nhánh của Tin Học Ngôi Sao để được tư vấn cụ thể hơn nhé!\n\nCảm ơn bạn đã quan tâm đến Tin Học Ngôi Sao.",
+    "latency": 5.753839731216431,
+    "bert_f1": 0.65235835313797
+  },
+  {
+    "question": "Tin Học Ngôi Sao có dịch vụ lắp đặt và cài đặt miễn phí không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao cung cấp dịch vụ miễn phí lắp đặt và cài đặt cho khách hàng.",
+    "response": "Chào bạn,\n\nCảm ơn bạn đã liên hệ với Tin Học Ngôi Sao.\n\nHiện tại, thông tin về dịch vụ lắp đặt và cài đặt miễn phí không có sẵn trong dữ liệu của chúng tôi. Để biết chi tiết về các dịch vụ lắp đặt và cài đặt, cũng như các chương trình khuyến mãi hiện hành, bạn vui lòng liên hệ trực tiếp với chúng tôi qua số điện thoại 1900 0243 hoặc email hanh.ntm@tinhocngoisao.vn để được tư vấn cụ thể hơn nhé.\n\nChúng tôi rất mong được phục vụ bạn!",
+    "latency": 5.961316823959351,
+    "bert_f1": 0.7164004445075989
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chính sách miễn phí vận chuyển không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao có chương trình 'Star Freeship' nhằm hỗ trợ miễn phí vận chuyển cho khách hàng.",
+    "response": "Chào bạn, rất tiếc, hiện tại tôi không tìm thấy thông tin về chính sách miễn phí vận chuyển của Tin Học Ngôi Sao. Bạn có thể liên hệ trực tiếp với Tin Học Ngôi Sao qua số điện thoại 1900 0243 để được tư vấn chi tiết hơn nhé!",
+    "latency": 5.863813877105713,
+    "bert_f1": 0.7293683290481567
+  },
+  {
+    "question": "Thời gian bảo hành tại Tin Học Ngôi Sao là bao lâu?",
+    "ground_truth": "Thời gian bảo hành phổ biến là trong vòng 14 ngày làm việc tính từ lúc nhận hàng. Thời gian tối đa cho bảo hành linh kiện là 30 ngày.",
+    "response": "Chào bạn,\n\nThời gian bảo hành tại Tin Học Ngôi Sao phụ thuộc vào từng sản phẩm cụ thể. Dưới đây là thông tin bảo hành của một số sản phẩm:\n\n*   **Nút nguồn kèm giá treo tai nghe G-Net:** 12 tháng\n*   **Nút Nguồn Fami Dán Kèm Giá Treo Tai Nghe:** 12 tháng\n*   **Ghế công thái học TSA07 | Đen:** 12 tháng\n*   **Ghế văn phòng 1057:** 6 tháng\n\nĐể biết thông tin chi tiết về thời gian bảo hành của sản phẩm bạn quan tâm, bạn có thể liên hệ hotline 1900 0243 để được tư vấn chi tiết nhé!",
+    "latency": 7.351091384887695,
+    "bert_f1": 0.6403430104255676
+  },
+  {
+    "question": "Tin Học Ngôi Sao có nhận bảo hành chính hãng không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao nhận bảo hành chính hãng cho các sản phẩm.",
+    "response": "Chào bạn, rất vui được hỗ trợ bạn!\n\nAction: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao bảo hành chính hãng\"\n",
+    "latency": 7.806832790374756,
+    "bert_f1": 0.7127364873886108
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chương trình đố vui nhận quà không?",
+    "ground_truth": "Có, hàng tuần tại Fanpage Tin Học Ngôi Sao có Event Đố Vui với Quà Tặng tăng dần theo.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có chương trình đố vui nhận quà không?\"\n",
+    "latency": 3.355729818344116,
+    "bert_f1": 0.7087604999542236
+  },
+  {
+    "question": "Địa chỉ của Tin Học Ngôi Sao ở đâu?",
+    "ground_truth": "Địa chỉ của Tin Học Ngôi Sao là 474 Đ. Điện Biên Phủ, Phường 17, Bình Thạnh, TP.HCM.",
+    "response": "Action: QdrantQuery\nAction Input: \"Địa chỉ cửa hàng Tin Học Ngôi Sao\"\n",
+    "latency": 1.4769487380981445,
+    "bert_f1": 0.6458383202552795
+  },
+  {
+    "question": "Tin Học Ngôi Sao có cung cấp dịch vụ tư vấn cấu hình máy không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao miễn phí tư vấn xây dựng cấu hình máy cho khách hàng.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có tư vấn cấu hình máy tính không?\"\n",
+    "latency": 2.4198195934295654,
+    "bert_f1": 0.743443489074707
+  },
+  {
+    "question": "Tin Học Ngôi Sao có miễn phí lắp đặt và cài đặt không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao miễn phí công lắp đặt và cài đặt 100% cho khách hàng.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có dịch vụ lắp đặt và cài đặt miễn phí không?\"\n",
+    "latency": 2.4222097396850586,
+    "bert_f1": 0.7680139541625977
+  },
+  {
+    "question": "Tin Học Ngôi Sao có miễn phí vận chuyển toàn quốc không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao miễn phí vận chuyển toàn quốc đến 100K.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có chính sách miễn phí vận chuyển toàn quốc không?\"\n",
+    "latency": 3.0295913219451904,
+    "bert_f1": 0.75352543592453
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chương trình khuyến mãi nào cho mùa hè không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao có chương trình 'HOT Summer - Quà tưng bừng, không ngừng hạ giá!' với ưu đãi 'Deal Chồng Deal' - trợ giá đến 50%+++.",
+    "response": "Action: QdrantQuery\nAction Input: \"chương trình khuyến mãi mùa hè của Tin Học Ngôi Sao\"\n",
+    "latency": 1.6227271556854248,
+    "bert_f1": 0.6799730062484741
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chính sách đổi trả như thế nào?",
+    "ground_truth": "Thông tin chi tiết về chính sách đổi trả có thể được tìm thấy trên trang web của Tin Học Ngôi Sao.",
+    "response": "Chào bạn, chính sách đổi trả của Tin Học Ngôi Sao như sau:\n\n*   **Thời gian đổi trả:** Quý khách được đổi trả sản phẩm trong vòng 7 ngày kể từ ngày mua hàng.\n*   **Điều kiện đổi trả:** Quý khách vui lòng giữ lại phiếu mua hàng để tiện cho việc đổi trả.\n*   **Hàng cũ:** Với hàng cũ, vui lòng mang đầy đủ phụ kiện (cáp, chân...) giống như lúc mua để tránh việc bị trừ tiền phụ kiện.\n*   **Liên hệ bảo hành:**\n    *   Trung tâm bảo hành chính: Lầu 1 - Số 28-30 Trần Triệu Luật, P.6, Q.Tân Bình, TP.HCM.\n    *   Hotline nhận hàng (khách gửi bảo hành qua xe/chuyển phát): 0903 955 507 - Trung tâm Bảo hành Tin Học Ngôi Sao.\n\nCảm ơn bạn đã quan tâm đến Tin Học Ngôi Sao!",
+    "latency": 7.620828151702881,
+    "bert_f1": 0.6368178725242615
+  },
+  {
+    "question": "Tin Học Ngôi Sao có cung cấp dịch vụ sửa chữa máy tính không?",
+    "ground_truth": "Thông tin về dịch vụ sửa chữa máy tính không được đề cập trong các nguồn hiện có.",
+    "response": "Chào bạn, Tin Học Ngôi Sao có cung cấp dịch vụ bảo hành tại các cửa hàng. Trung tâm bảo hành chính của chúng tôi ở Lầu 1 - Số 28-30 Trần Triệu Luật, P.6, Q.Tân Bình, TP.HCM. Quý khách có thể liên hệ hotline 0903 955 507 để được hỗ trợ thêm.",
+    "latency": 7.1276280879974365,
+    "bert_f1": 0.6760223507881165
+  },
+  {
+    "question": "Tin Học Ngôi Sao có bán linh kiện máy tính không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao chuyên kinh doanh, phân phối sỉ & lẻ phần cứng linh kiện máy tính.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có bán linh kiện máy tính không?\"\n",
+    "latency": 6.377600908279419,
+    "bert_f1": 0.7269881963729858
+  },
+  {
+    "question": "Tin Học Ngôi Sao có bán máy tính xách tay không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao kinh doanh máy tính xách tay chính hãng giá rẻ.",
+    "response": "Chào bạn, rất tiếc, tôi không tìm thấy thông tin về máy tính xách tay trong dữ liệu hiện tại của Tin Học Ngôi Sao.",
+    "latency": 5.3032543659210205,
+    "bert_f1": 0.7781592607498169
+  },
+  {
+    "question": "Tin Học Ngôi Sao có bán máy tính để bàn không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao kinh doanh máy tính để bàn chính hãng giá rẻ.",
+    "response": "Chào bạn,\n\nRất tiếc, tôi không tìm thấy thông tin về máy tính để bàn trong dữ liệu sản phẩm hiện tại của Tin Học Ngôi Sao. Bạn có thể liên hệ trực tiếp với chúng tôi qua hotline 1900 0243 hoặc truy cập website tinhocngoisao.com để biết thêm chi tiết và được tư vấn tốt nhất nhé!",
+    "latency": 6.225457429885864,
+    "bert_f1": 0.7163103818893433
+  },
+  {
+    "question": "Tin Học Ngôi Sao có hỗ trợ khách hàng trực tuyến không?",
+    "ground_truth": "Thông tin về hỗ trợ khách hàng trực tuyến không được đề cập trong các nguồn hiện có.",
+    "response": "Chào bạn,\n\nTin Học Ngôi Sao hỗ trợ khách hàng trực tuyến thông qua các kênh sau:\n\n*   **Hotline:** 1900 0243\n*   **Email:** hanh.ntm@tinhocngoisao.vn\n\nBạn có thể liên hệ với chúng tôi qua các kênh này để được tư vấn và hỗ trợ nhanh chóng nhất.",
+    "latency": 8.017356395721436,
+    "bert_f1": 0.6565799713134766
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chính sách bảo mật thông tin khách hàng không?",
+    "ground_truth": "Thông tin về chính sách bảo mật thông tin khách hàng không được đề cập trong các nguồn hiện có.",
+    "response": "Action: QdrantQuery\nAction Input: \"chính sách bảo mật thông tin khách hàng Tin Học Ngôi Sao\"\n",
+    "latency": 2.355004072189331,
+    "bert_f1": 0.706642210483551
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chương trình khách hàng thân thiết không?",
+    "ground_truth": "Thông tin về chương trình khách hàng thân thiết không được đề cập trong các nguồn hiện có.",
+    "response": "Action: QdrantQuery\nAction Input: \"chương trình khách hàng thân thiết của Tin Học Ngôi Sao\"\n",
+    "latency": 1.614079236984253,
+    "bert_f1": 0.6893489360809326
+  },
+  {
+    "question": "Tin Học Ngôi Sao có cung cấp dịch vụ trả góp không?",
+    "ground_truth": "Thông tin về dịch vụ trả góp không được đề cập trong các nguồn hiện có.",
+    "response": "Chào bạn, Tin Học Ngôi Sao hiện có cung cấp các dịch vụ trả góp sau:\n\n*   **Trả góp qua các công ty tài chính:** Home Credit, HD Saison, ACS, Mirae Asset.\n*   **Trả góp qua thẻ tín dụng MPOS:** Áp dụng cho thẻ Visa/Master/JCB với kỳ hạn 3-12 tháng.\n*   **Trả góp qua Alepay:** Hỗ trợ thanh toán trực tuyến dễ dàng cho cả thẻ nội địa và quốc tế.\n\nĐể biết thêm chi tiết, bạn vui lòng liên hệ hotline 1900 0243 hoặc đến trực tiếp các chi nhánh của Tin Học Ngôi Sao để được tư vấn cụ thể hơn nhé!",
+    "latency": 5.9571452140808105,
+    "bert_f1": 0.6427756547927856
+  },
+  {
+    "question": "Tin Học Ngôi Sao có bán phụ kiện máy tính không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao kinh doanh các phụ kiện máy tính.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có bán phụ kiện máy tính không?\"\n",
+    "latency": 2.1271610260009766,
+    "bert_f1": 0.7655455470085144
+  },
+  {
+    "question": "Tin Học Ngôi Sao có bán phần mềm bản quyền không?",
+    "ground_truth": "Thông tin về việc kinh doanh phần mềm bản quyền không được đề cập trong các nguồn hiện có.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có bán phần mềm bản quyền không?\"\n",
+    "latency": 2.055802583694458,
+    "bert_f1": 0.6890029311180115
+  },
+  {
+    "question": "Tin Học Ngôi Sao có dịch vụ bảo trì máy tính không?",
+    "ground_truth": "Thông tin về dịch vụ bảo trì máy tính không được đề cập trong các nguồn hiện có.",
+    "response": "Xin chào! Dựa trên thông tin hiện có, Tin Học Ngôi Sao có chính sách bảo hành cho các sản phẩm bán ra, nhưng không có thông tin cụ thể về dịch vụ bảo trì máy tính. Để biết thêm chi tiết, quý khách vui lòng liên hệ trực tiếp với chúng tôi qua số điện thoại 1900 0243 để được tư vấn cụ thể hơn.",
+    "latency": 4.5695202350616455,
+    "bert_f1": 0.7390589714050293
+  },
+  {
+    "question": "Tin Học Ngôi Sao có cung cấp dịch vụ nâng cấp máy tính không?",
+    "ground_truth": "Thông tin về dịch vụ nâng cấp máy tính không được đề cập trong các nguồn hiện có.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có dịch vụ nâng cấp máy tính không?\"\n",
+    "latency": 2.382838249206543,
+    "bert_f1": 0.7147881984710693
+  },
+  {
+    "question": "Tin Học Ngôi Sao có chính sách giảm giá cho sinh viên không?",
+    "ground_truth": "Thông tin về chính sách giảm giá cho sinh viên không được đề cập trong các nguồn hiện có.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao ưu đãi sinh viên\"\n",
+    "latency": 1.389655590057373,
+    "bert_f1": 0.6398361921310425
+  },
+  {
+    "question": "Tin Học Ngôi Sao có bán sản phẩm của các thương hiệu nổi tiếng không?",
+    "ground_truth": "Có, Tin Học Ngôi Sao cung cấp các sản phẩm từ các thương hiệu uy tín.",
+    "response": "Action: QdrantQuery\nAction Input: \"Tin Học Ngôi Sao có bán sản phẩm của các thương hiệu nổi tiếng nào?\"\n",
+    "latency": 2.8190321922302246,
+    "bert_f1": 0.7618323564529419
+  }
+]

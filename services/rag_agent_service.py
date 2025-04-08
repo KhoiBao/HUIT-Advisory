@@ -4,7 +4,7 @@ from langchain.agents import Tool, initialize_agent, AgentType
 from services.vector_service import convert_to_vector
 from services.config_service import config
 from services.gemini_service import GeminiLLM
-from services.prompt_service import build_prompt_from_conversation, save_prompt_to_log
+from services.prompt_service import build_prompt_from_conversation
 import logging
 
 class RAGAgent:
@@ -39,7 +39,8 @@ class RAGAgent:
             llm=self.llm,
             agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
             verbose=True,
-            handle_parsing_errors=True
+            handle_parsing_errors=True,
+            max_iterations=3
         )
 
     def query_qdrant(self, query: str) -> str:
@@ -65,16 +66,12 @@ class RAGAgent:
         """
         Xử lý đồng tham chiếu + tạo prompt + chạy LLM.
         """
+        prompt = self.build_prompt(conversation, user_message)
         try:
-            prompt = self.build_prompt(conversation, user_message)
             return self.agent.run(prompt)
         except Exception as e:
-            logging.error("err >> ", e)
-            if "iteration limit" in str(e).lower():
-                return """
-                Final Answer: Chào bạn! Tôi không tìm thấy thông tin về yêu cầu của bạn trong cơ sở tri thức của tôi. Bạn có muốn hỏi về sản phẩm khác hoặc cần hỗ trợ thêm không?
-                """
-            raise e
+            logging.error(f"Error occurred: {str(e)}")
+            return self.llm.call_gemini_api(prompt)
 
     def build_prompt(self, conversation, user_message):
         return build_prompt_from_conversation(conversation, "", user_message)
