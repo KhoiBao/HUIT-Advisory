@@ -19,7 +19,6 @@ class GeminiLLM(LLM):
             model="gemini-2.0-flash",
             contents=contents
         )
-        logging.info("[Gemini response not parse]: %s", response)
         response_text = response.text
         logging.info("[Gemini response]: %s", response_text)
         return response_text

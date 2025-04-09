@@ -40,7 +40,7 @@ class RAGAgent:
             agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
             # verbose=True,
             handle_parsing_errors=True,
-            max_iterations=2
+            max_iterations=3
         )
 
     def query_qdrant(self, query: str) -> str:
@@ -71,7 +71,7 @@ class RAGAgent:
             return self.agent.run(prompt)
         except Exception as e:
             logging.error(f"Error occurred: {str(e)}")
-            return self.llm.call_gemini_api(prompt)
+            return "The server is currently overloaded."
 
     def build_prompt(self, conversation, user_message):
         return build_prompt_from_conversation(conversation, "", user_message)
