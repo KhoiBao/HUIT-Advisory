@@ -28,7 +28,7 @@ def build_prompt_from_conversation(conversation, retrieved_text, user_message):
 SECTION A: STYLE GUIDE
 - Answer using clear and well-formatted Markdown.
 - Use headings and bullet lists where appropriate.
-- If the user speaks Vietnamese, use Vietnamese and maintain the university name "Đại học Công Thương TP.Hồ Chí Minh.
+- If the user speaks Vietnamese, use Vietnamese and maintain the university name "Đại học Công Thương TP.Hồ Chí Minh".
 - Keep the answer concise, friendly, and informative.
 - IMPORTANT: If the user's latest question is in Vietnamese, you MUST provide your final answer entirely in Vietnamese. Otherwise, answer in English.
 """
@@ -80,7 +80,7 @@ SECTION F: TASK INSTRUCTIONS
 """
 
     # Lắp ráp prompt cuối cùng
-    prompt = f"""You are a helpful AI chatbot for Infomation Technology Department at Ho Chi Minh City University of Industry and Trade - HUIT.
+    prompt = f"""You are a helpful AI chatbot for Information Technology Department at Ho Chi Minh City University of Industry and Trade - HUIT.
 
 {style_guide}
 
