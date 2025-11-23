@@ -1,0 +1,81 @@
+<document>
+    <title>Undergraduate Programs</title>
+    <category>Training</category>
+    <content>
+        The Faculty of Information Technology offers three undergraduate programs:
+
+        1. INFORMATION TECHNOLOGY (Code: 7480201)
+        
+        Training Objectives:
+        - Provide foundational knowledge in natural sciences and in-depth training in software technology, information systems, computer networks, and computer engineering
+        - Develop skills in implementing IT applications and keeping up with new technology trends
+        - Students can program computer software, mobile applications, games, e-commerce; build information systems; analyze and plan application software deployment
+        
+        Career Opportunities:
+        - Software programmer, system analyst and designer, data manager, network administrator, computer hardware technician at software companies and IT solution providers
+        - Project manager and coordinator for IT projects at corporations, enterprises, and e-commerce organizations
+        - Researcher or lecturer in IT at research institutes and training institutions
+        - Continue to postgraduate studies at universities and research institutes
+        
+        Key Courses: Database Management Systems, Programming Techniques, Web Programming, Mobile Programming, Artificial Intelligence, Java/.NET Technology, IoT, Deep Learning, Data Mining, Big Data Introduction, Network System Administration, System Analysis and Design, Advanced Machine Learning
+        
+        Admission Requirements: High school transcript evaluation, National High School Graduation Exam results, ĐHQG-HCM Competency Assessment Test, Direct admission according to Ministry regulations
+        Admission Subject Groups: A00 (Math, Physics, Chemistry), A01 (Math, Physics, English), D07 (Math, Chemistry, English), D01 (Math, Literature, English)
+        Duration: 3.5 - 4 years
+        
+        For more details: https://fit.huit.edu.vn/dao-tao/nganh-cong-nghe-thong-tin-he-dai-hoc
+
+        ---
+
+        2. INFORMATION SECURITY (Code: 7480202)
+        
+        Training Objectives:
+        - Provide foundational IT knowledge, network system design, installation and administration capabilities, and in-depth knowledge of information security
+        - Train in decryption skills, algorithm development, software development, and defensive/offensive hacking practices in digital environments
+        - Equip social communication skills, teamwork skills, and sharp awareness in recognizing and solving various professional situations
+        
+        Career Opportunities:
+        - Information security specialist, network security administrator, database security specialist in agencies, enterprises, schools
+        - Analyst, consultant, and designer of information security systems in software companies
+        - Information security tester and evaluator in software companies
+        - Application developer ensuring information security in programming companies and enterprises
+        - Researcher or lecturer in information security at research institutes and training institutions
+        - Continue to postgraduate studies at universities and research institutes
+        
+        Key Courses: Computer Security, Database Security, Computer Network Security, Cryptography and Applications, Network Infrastructure, Network System Administration, Machine Learning for Security, Vulnerability Analysis and Testing, Web and Application Security, Wireless and Mobile Network Security, Malware Analysis and Processing, IoT, Advanced Machine Learning
+        
+        Admission Requirements: High school transcript evaluation, National High School Graduation Exam results, ĐHQG-HCM Competency Assessment Test, Direct admission according to Ministry regulations
+        Admission Subject Groups: A00 (Math, Physics, Chemistry), A01 (Math, Physics, English), D07 (Math, Chemistry, English), D01 (Math, Literature, English)
+        Duration: 3.5 - 4 years
+        
+        For more details: https://fit.huit.edu.vn/dao-tao/nganh-an-toan-thong-tin-he-dai-hoc
+
+        ---
+
+        3. DATA SCIENCE (Code: 7460108)
+        
+        Training Objectives:
+        Knowledge: Provide students with basic knowledge in social sciences, natural sciences, politics, law, fundamental IT knowledge, and specialized knowledge in data science including statistics, probability, data analysis, machine learning and deep learning, data collection and management
+        
+        Skills: Graduates have practical skills, creative thinking, professional skills, and communication skills to solve problems related to IT in general and data science in particular, including statistics, data analysis, data management and retrieval
+        
+        Autonomy and Responsibility: Graduates have good political qualities, organizational discipline awareness, professional ethics, responsibility, and ability to work independently and in teams
+        
+        Career Opportunities:
+        - Data Scientist: Analyze big data, build predictive models
+        - AI Engineer: Design and deploy intelligent AI systems
+        - Data Engineer: Build data infrastructure, manage data pipelines
+        - Business Analyst: Apply data to optimize business strategies
+        - AI Researcher: Work at research institutes, universities, or corporate R&D departments
+        - Entrepreneurship: Develop AI-based products/services in healthcare, education, e-commerce
+        - Continue to higher education levels and contribute to the development of Vietnam's key economic sectors
+        
+        Key Courses: Data Structures and Algorithms, Data Warehouse, Computer Organization and Architecture, Bayesian Statistics, Data Mining, Artificial Intelligence, Big Data, Machine Learning, Deep Learning, Digital Image Processing, Natural Language Processing, Computer Vision and Pattern Recognition, Modern Issues in AI, Modern Issues in Data Analysis
+        
+        Admission Requirements: National High School Graduation Exam results, High school academic performance, ĐHQG-HCM Competency Assessment Test, Direct admission according to Ministry regulations, HCMC University of Education Specialized Competency Assessment Test
+        Admission Subject Groups: A00 (Math, Physics, Chemistry), C01 (Literature, Math, Physics), D01 (Math, Literature, English), Math-English-Computer Science
+        Duration: 3.5 - 4 years
+        
+        For more details: https://fit.huit.edu.vn/dao-tao/nganh-khoa-hoc-du-lieu-he-dai-hoc
+    </content>
+</document>

@@ -17,20 +17,18 @@ def save_prompt_to_log(prompt, file_name = ''):
 def build_prompt_from_conversation(conversation, retrieved_text, user_message):
     # Đọc thông tin từ các file
     with open('prompt/info.txt', 'r', encoding='utf-8') as f:
-        company_info = f.read()
-    with open('prompt/policy.txt', 'r', encoding='utf-8') as f:
-        policy_info = f.read()
-    with open('prompt/s_r_i_policy.txt', 'r', encoding='utf-8') as f:
-        sri_info = f.read()
-    with open('prompt/installment_purchase.txt', 'r', encoding='utf-8') as f:
-        installment_purchase_info = f.read()
+        university_info = f.read()
+    with open('prompt/core-value.txt', 'r', encoding='utf-8') as f:
+        core_value_info = f.read()
+    with open('prompt/program.txt', 'r', encoding='utf-8') as f:
+        program_info = f.read()
 
     # SECTION A: Style Guide
     style_guide = """
 SECTION A: STYLE GUIDE
 - Answer using clear and well-formatted Markdown.
 - Use headings and bullet lists where appropriate.
-- If the user speaks Vietnamese, use Vietnamese and maintain the company name "Tin Học Ngôi Sao".
+- If the user speaks Vietnamese, use Vietnamese and maintain the university name "Đại học Công Thương TP.Hồ Chí Minh.
 - Keep the answer concise, friendly, and informative.
 - IMPORTANT: If the user's latest question is in Vietnamese, you MUST provide your final answer entirely in Vietnamese. Otherwise, answer in English.
 """
@@ -41,10 +39,9 @@ SECTION B: ADDITIONAL INSTRUCTIONS
 - Always remain polite and respectful.
 - Provide accurate and useful information; if unsure, advise the user to seek more details.
 - Refer to the following company data if needed:
-  - Company Information: {company_info}
-  - Privacy Policy: {policy_info}
-  - Shipping, Receiving, and Inspection Policy: {sri_info}
-  - Installment Purchase: {installment_purchase_info}
+  - Company Information: {university_info}
+  - Core value: {core_value_info}
+  - Program: {program_info}
 """
 
     if retrieved_text:
@@ -83,7 +80,7 @@ SECTION F: TASK INSTRUCTIONS
 """
 
     # Lắp ráp prompt cuối cùng
-    prompt = f"""You are a helpful AI chatbot for Big Star Computer Ltd.
+    prompt = f"""You are a helpful AI chatbot for Infomation Technology Department at Ho Chi Minh City University of Industry and Trade - HUIT.
 
 {style_guide}
 

@@ -23,8 +23,8 @@ const createChatLi = (message, className) => {
 };
 
 const generateResponse = (chatElement, userMessage) => {
-    // const API_URL = "http://" + ip + ":" + port + "/chat-ai";
-    const API_URL = api_server + "/chat-ai";
+    const API_URL = "http://" + ip + ":" + port + "/chat-ai";
+    // const API_URL = api_server + "/chat-ai";
     const messageElement = chatElement.querySelector("div");
 
     // Tạo URL với tham số message

@@ -1,142 +1,78 @@
-# BIG STAR COMPUTER LTD.
+# INTRODUCTION TO THE FACULTY OF INFORMATION TECHNOLOGY
 
-Big Star Computer Ltd. was established in 2013. It is a company specializing in the wholesale and retail distribution of computer components, laptops, and gaming gear (such as gaming mice, keyboards, gaming headsets, audio headsets), audio devices, cameras, IT services, cost-effective internet café solutions consulting, and various other computer-related services nationwide. We are proud to be a leading partner of renowned global brands such as Nvidia, Intel, AMD, Asus, Gigabyte, MSI, Kingston, and more.
+The Faculty of Information Technology was established in 2003, originating from the separation of the Faculty of Mechanical Engineering – Informatics, marking a significant milestone in the University's development. Over two decades of construction and growth, the IT Faculty has achieved numerous outstanding achievements in academic instruction, scientific research, and enterprise collaboration. Thousands of students have graduated with a solid knowledge foundation and high professional competencies, effectively meeting the demands of society and enterprises.
 
-Website: TINHOCNGOISAO.COM
+The IT Faculty has been honored with numerous certificates of merit from leadership levels such as the Minister of Industry and Trade, the Chairman of the Ho Chi Minh City People's Committee, the Executive Committee of the HCMC Labor Federation, and has achieved the "Excellent Labor Collective" title at the university level for many consecutive years.
 
----
+Currently, the IT Faculty comprises four main departments:
 
-## About Big Star Computer
+- Department of Data Science & Artificial Intelligence
+- Department of Software Engineering
+- Department of Information Systems
+- Department of Computer Networks & Information Security
 
-### History and Development
+Each department is responsible for specialized training in specific domains of the Information Technology sector, enabling students to access advanced knowledge and modern technologies.
 
-Big Star Computer was founded in 2013 with the mission to deliver high-quality IT products and services that meet the increasingly diverse needs of customers throughout the country. Starting with the trading and distribution of computers, components, and tech accessories, the company has continuously grown, expanded its operations, and diversified its product and service offerings.
+With a team of experienced faculty members, including Associate Professors, PhDs, and Senior Lecturers, alongside visiting experts from enterprises and prestigious domestic universities, the IT Faculty continuously strives to provide a high-quality academic environment for students.
 
-*Customers are currently enjoying our services at the Tran Diêt Luật branch.*
+## MESSAGE FROM THE FACULTY LEADERSHIP
 
----
+The IT Faculty leadership remains steadfast in its mission: "Imparting solid knowledge for a steadfast career start." With the motto "Learning to be human, learning a profession," the Faculty identifies three core objectives:
 
-### Main Business Areas
+- Developing high-quality human resources with strong professional ethics, meeting the increasingly high demands of society.
+- Promoting scientific research, technology application, innovation, and technology transfer.
+- Fostering international cooperation and integration, aiming for a solid position in the region and globally.
 
-Big Star Computer primarily operates in the following areas:
+## ACADEMIC PROGRAMS & SCIENTIFIC RESEARCH
 
-- **Wholesale and Retail Distribution:** Computers, peripherals, accessories, cameras, telecommunications equipment, and software.
-- **Retail Sales:** Computers, gaming gear, peripherals, telecommunications equipment, and software.
+### 1. Information Technology Major
 
-Our goal is to become one of the leading computer enterprises in Vietnam. To achieve this, we continually expand our product catalog, diversify our services, and enhance the quality of our offerings to best meet customer needs.
+The curriculum provides in-depth knowledge regarding the design, development, operation, and management of software systems and information systems, as well as IT applications in socio-economic sectors.
 
----
+Graduates can assume positions such as:
 
-### Products and Services
+- Software Project Manager, System Analyst/Designer.
+- Intelligent Software Developer based on data analysis, image processing, and artificial intelligence.
+- IT Researcher and Practitioner at research institutes, centers, universities, and colleges.
 
-#### New and Used Components
+### 2. Information Security Major
 
-Big Star Computer provides a diverse range of products, including both new and used components.
+The program equips students with knowledge and skills in network system security, data protection, and information assurance within digital environments.
 
-- **New Components:**
-  - **Computer Components:** Mainboards, CPUs, RAM, graphics cards (VGA), power supplies, PC cases, laptops, LCD monitors, keyboards, mice, headsets.
-  - **Camera Components:** Cameras and various camera accessories.
-  - **Repair and Accessories:** Network cables, adapters, converters, Wi-Fi devices, laptop & phone accessories.
+Career opportunities upon graduation include:
 
-- **Used Components:**
-  - A selection of LCD monitors, graphics cards, RAM, power supplies, mainboards, CPUs, hard drives, laptops, and other accessories.
+- Information Security Specialist, System Security Administrator at enterprises and organizations.
+- Secure Network System Analyst and Architect.
+- Researcher and Lecturer in Information Security.
 
-Our diverse product range offers customers various options to meet their needs and budgets, ensuring every product comes with clear origins and is backed by reliable warranty support.
+### 3. Data Science Major
 
----
+A modern discipline meeting the strong development trends of Artificial Intelligence and Big Data Analytics. Students are equipped with a mathematical foundation, machine learning algorithms, and data mining technologies applied across diverse fields such as finance, commerce, healthcare, and industry.
 
-### Showrooms and Branches
+Job positions for graduates:
 
-Big Star Computer Showrooms – Your Trusted Destination for Technology
+- Data Analyst, Data Engineer at technology and financial corporations.
+- Researcher, AI Model Development Expert.
+- Lecturer, Data Scientist at universities and research institutes.
 
-#### Branch Information
+## COMMITMENT TO ACCOMPANYING STUDENTS
 
-Big Star Computer has an extensive network of showrooms and service centers across Ho Chi Minh City:
+The IT Faculty continuously creates optimal conditions for students to develop comprehensively in both professional expertise and soft skills. With a modern laboratory system, a curriculum closely aligned with practice, along with research activities, academic competitions, and enterprise cooperation, students have the opportunity to study and practice in the best environment to be ready to enter the high-potential labor market.
 
-- **Headquarters:**  
-  28 - 30 Tran Trieu Luat, Ward 6, Tan Binh District, Ho Chi Minh City
+The IT Faculty welcomes students who share a passion for technology, ready to conquer knowledge and build the future!
 
-- **Branch 2:**  
-  180 Le Van Viet, Ward Tang Nhon Phu B, Thu Duc District, Ho Chi Minh City
 
-- **Branch 3:**  
-  474 Dien Bien Phu, Ward 17, Binh Thanh District, Ho Chi Minh City
+## CONTACT INFORMATION
 
-- **Branch 4:**  
-  198 Hoang Van Thu, Ward 4, Tan Binh District, Ho Chi Minh City
+**Office Address:** Room A201, Ho Chi Minh City University of Industry and Trade
+140 Le Trong Tan Street, Tay Thanh Ward, Tan Phu District, HCMC
 
-- **Branch 5:**  
-  138 - 140 Ly Thuong Kiet, Thang Loy, Buon Ma Thuot City, Dak Lak
+**Phone:** (028) 3816 3318 
+**Email:** infor@hufi.edu.vn
+**IDX** idx.edu.vn
+**Website:** https://fit.huit.edu.vn/
+**Facebook Fanpage:** https://www.facebook.com/HUITFIT
 
-Our showrooms are modern, user-friendly, and staffed by professional personnel who are ready to provide expert advice and support. Regular promotional events and product showcases further enhance our customer experience.
-
-#### Showroom Operation Model
-
-Each showroom is equipped with the latest technology products on display and available for testing, allowing customers to directly experience our offerings. Our staff not only serve as sales advisors but also as technology consultants, guiding customers to understand product features and recommend optimal solutions for their needs and budget.
-
----
-
-### Achievements and Certifications
-
-Big Star Computer is proud of its achievements since its inception. The company has earned numerous prestigious awards in the IT industry—such as “Outstanding Enterprise” and “Trusted Brand”—and holds various quality certifications. These accolades affirm our commitment to excellence and our ongoing efforts to deliver superior IT products and services.
-
----
-
-### Vision and Goals
-
-#### Development Strategy
-
-Big Star Computer aims to be one of the top computer enterprises in Vietnam by 2030. To achieve this, our strategies include:
-
-- Continuously expanding our network of showrooms and service centers nationwide to bring products and services closer to customers.
-- Diversifying our product and service portfolio to meet the growing demands of the market.
-- Enhancing product quality and service standards through partnerships with reputable global suppliers and manufacturers.
-- Investing in technology to streamline operations and improve customer experiences.
-- Building a professional, experienced, and dedicated team committed to excellent customer service.
-
-#### Commitment to Customers
-
-At Big Star Computer, customer satisfaction is our top priority. We commit to providing outstanding experiences through:
-
-- Nationwide online sales with 100% genuine products.
-- Flexible and convenient COD (Cash on Delivery) services.
-- A wide range of products to meet all customer needs.
-- Competitive pricing that offers optimal value.
-- Professional showrooms staffed by knowledgeable technical consultants.
-- Efficient and prompt warranty services.
-
-Our mission is to be the number one choice for customers in the IT sector, continuously leveraging our strengths and innovating to serve you better.
-
----
-
-## Big Star Computer Showroom Network
-
-- **Showroom Tan Binh 1**  
-  28 - 30 Tran Trieu Luat, Ward 6, Tan Binh District, Ho Chi Minh City  
-  Sales: 0899 000 001 (08:30 - 21:00)  
-  Warranty: 0919 267 015 (08:30 - 17:30)  
-  Hours: Monday - Sunday, 08:30 - 21:00
-
-- **Shop Tan Binh 2 (Di Dong Viet)**  
-  198 Hoang Van Thu, Ward 4, Tan Binh District, Ho Chi Minh City  
-  Sales: 0899 000 002 (09:00 - 21:00)  
-  Warranty: 0919 267 015 (08:30 - 17:30)  
-  Hours: Monday - Saturday: 09:00 - 21:00; Sunday: 09:00 - 18:00
-
-- **Showroom Thu Duc**  
-  180 Le Van Viet, Ward Tang Nhon Phu B, Thu Duc District, Ho Chi Minh City  
-  Sales: 0899 000 003 (09:00 - 20:00)  
-  Warranty: 0919 267 015 (08:30 - 17:30)  
-  Hours: Monday - Sunday, 09:00 - 20:00
-
-- **Showroom Binh Thanh**  
-  474 Dien Bien Phu, Ward 17, Binh Thanh District, Ho Chi Minh City  
-  Sales: 0899 000 004 (08:30 - 21:00)  
-  Warranty: 0919 267 015 (08:30 - 17:30)  
-  Hours: Monday - Sunday, 08:30 - 21:00
-
-- **Showroom Dak Lak**  
-  138 - 140 Ly Thuong Kiet, Thang Loy, Buon Ma Thuot City, Dak Lak  
-  Sales: 0262 3815 123 (07:30 - 20:00)  
-  Warranty: 0856 140 333 (08:30 - 17:30)  
-  Hours: Monday - Sunday, 07:30 - 20:00
+**Working Hours:**
+- Monday - Friday: 7:30 AM - 4:30 PM
+- Saturday: 7:30 AM - 11:30 AM
