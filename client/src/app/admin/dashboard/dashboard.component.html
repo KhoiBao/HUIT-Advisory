@@ -1,42 +1,63 @@
 <div class="dashboard">
-  <h1>Dashboard</h1>
+<h1><i class="fa-solid fa-chart-line"></i> Dashboard</h1>
   <p class="subtitle">Quản lý dữ liệu Qdrant Vector Database</p>
   
-  <div class="stats-grid">
+<div *ngIf="loading" class="loading">
+    <i class="fa-solid fa-spinner fa-spin"></i> Loading statistics...
+</div>
+
+<div *ngIf="error" class="error-message">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+    <button (click)="refreshStats()" class="retry-btn">Retry</button>
+</div>
+
+<div *ngIf="!loading && !error && stats" class="stats-grid">
     <div class="stat-card">
       <div class="stat-icon"><i class="fa-solid fa-database"></i></div>
       <div class="stat-info">
-        <h3>Collections</h3>
-        <p class="stat-value">{{ stats.collections }}</p>
+        <h3>Collection</h3>
+        <p class="stat-value">{{ stats.collection || 'N/A' }}</p>
       </div>
     </div>
     
     <div class="stat-card">
       <div class="stat-icon"><i class="fa-solid fa-chart-simple"></i></div>
       <div class="stat-info">
-        <h3>Total Points</h3>
-        <p class="stat-value">{{ stats.totalPoints }}</p>
+        <h3>Points Count</h3>
+        <p class="stat-value">{{ stats.points_count || 0 }}</p>
       </div>
     </div>
     
     <div class="stat-card">
       <div class="stat-icon"><i class="fa-solid fa-table-cells"></i></div>
       <div class="stat-info">
-        <h3>Vectors</h3>
-        <p class="stat-value">{{ stats.totalVectors }}</p>
+        <h3>Vectors Count</h3>
+        <p class="stat-value">{{ stats.vectors_count || 0 }}</p>
       </div>
     </div>
     
     <div class="stat-card">
-      <div class="stat-icon"><i class="fa-solid fa-memory"></i></div>
+    <div class="stat-icon"><i class="fa-solid fa-check-circle"></i></div>
       <div class="stat-info">
-        <h3>Memory</h3>
-        <p class="stat-value">{{ stats.memoryUsage }}</p>
+        <h3>Status</h3>
+        <p class="stat-value status" [class.active]="stats.status === 'green'">
+            {{ stats.status || 'Unknown' }}
+        </p>
+        </div>
+        </div>
+        </div>
+        
+        <div *ngIf="!loading && collections.length > 0" class="collections-section">
+            <h2><i class="fa-solid fa-layer-group"></i> Available Collections</h2>
+            <div class="collections-list">
+                <div *ngFor="let collection of collections" class="collection-item">
+                    <i class="fa-solid fa-database"></i> {{ collection }}
       </div>
     </div>
   </div>
   
-  <button (click)="loadStatistics()" class="refresh-btn">
-    <i class="fa-solid fa-rotate"></i> Refresh Statistics
+<button (click)="refreshStats()" class="refresh-btn" [disabled]="loading">
+    <i [class]="loading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i>
+    {{ loading ? 'Refreshing...' : 'Refresh Statistics' }}
   </button>
 </div>

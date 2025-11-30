@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-data-upload',
@@ -6,63 +7,138 @@ import { Component } from '@angular/core';
   styleUrls: ['./data-upload.component.scss']
 })
 export class DataUploadComponent {
-  uploadForm = {
-    url: '',
-    collectionName: 'huit_knowledge',
-    chunkSize: 1000
-  };
+  apiUrl = `${environment.apiUrl}/admin/data`;
+  activeTab: 'url' | 'sitemap' | 'product' = 'url';
   
-  uploadStatus = {
-    isUploading: false,
-    message: '',
-    type: '' // success, error, info
+  urlForm = {
+    url: '',
+    title: '',
+    query_selector: '.content',
+    collection: ''
   };
 
+  sitemapForm = {
+    sitemap_url: '',
+    collection: ''
+  };
+
+  productForm = {
+    product_url: '',
+    collection: ''
+  };
+
+  uploadStatus: string = '';
+  statusType: 'success' | 'error' | 'info' = 'info';
+  isUploading: boolean = false;
+
+  setTab(tab: 'url' | 'sitemap' | 'product') {
+    this.activeTab = tab;
+    this.uploadStatus = '';
+  }
+
   async uploadFromUrl() {
-    if (!this.uploadForm.url.trim()) {
+    if (!this.urlForm.url.trim()) {
       this.showMessage('Please enter a URL', 'error');
       return;
     }
 
-    this.uploadStatus.isUploading = true;
-    this.showMessage('Uploading data...', 'info');
+    this.isUploading = true;
+    this.showMessage('Uploading data from URL...', 'info');
 
     try {
-      const response = await fetch('http://localhost:5000/api/admin/upload-from-url', {
+      const response = await fetch(`${this.apiUrl}/data/insert-url`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          url: this.uploadForm.url,
-          collection_name: this.uploadForm.collectionName,
-          chunk_size: this.uploadForm.chunkSize
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.urlForm)
       });
 
-      const data = await response.json();
+      const result = await response.json();
 
-      if (data.success) {
-        this.showMessage(`Successfully uploaded ${data.data.points_added} points`, 'success');
-        this.uploadForm.url = '';
-      } else {
-        this.showMessage(data.message || 'Upload failed', 'error');
+      if (!response.ok) {
+        throw new Error(result.error || 'Upload failed');
       }
-    } catch (error) {
-      this.showMessage('Network error: ' + error, 'error');
+
+      this.showMessage(result.message || 'Data uploaded successfully!', 'success');
+      this.urlForm = { url: '', title: '', query_selector: '.content', collection: '' };
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      this.showMessage(error.message || 'Upload failed. Please try again.', 'error');
     } finally {
-      this.uploadStatus.isUploading = false;
+      this.isUploading = false;
     }
   }
 
-  showMessage(message: string, type: string) {
-    this.uploadStatus.message = message;
-    this.uploadStatus.type = type;
+  async crawlSitemap() {
+    if (!this.sitemapForm.sitemap_url.trim()) {
+      this.showMessage('Please enter a sitemap URL', 'error');
+      return;
+    }
+
+    this.isUploading = true;
+    this.showMessage('Starting sitemap crawl...', 'info');
+
+    try {
+      const response = await fetch(`${this.apiUrl}/data/crawl-sitemap`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.sitemapForm)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Crawl failed');
+      }
+
+      this.showMessage(result.message || 'Sitemap crawl started successfully!', 'success');
+      this.sitemapForm = { sitemap_url: '', collection: '' };
+    } catch (error: any) {
+      console.error('Crawl error:', error);
+      this.showMessage(error.message || 'Crawl failed. Please try again.', 'error');
+    } finally {
+      this.isUploading = false;
+    }
+  }
+
+  async crawlProduct() {
+    if (!this.productForm.product_url.trim()) {
+      this.showMessage('Please enter a product URL', 'error');
+      return;
+    }
+
+    this.isUploading = true;
+    this.showMessage('Crawling product data...', 'info');
+
+    try {
+      const response = await fetch(`${this.apiUrl}/data/crawl-product`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.productForm)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Crawl failed');
+      }
+
+      this.showMessage(result.message || 'Product data crawled successfully!', 'success');
+      this.productForm = { product_url: '', collection: '' };
+    } catch (error: any) {
+      console.error('Crawl error:', error);
+      this.showMessage(error.message || 'Crawl failed. Please try again.', 'error');
+    } finally {
+      this.isUploading = false;
+    }
+  }
+
+  showMessage(message: string, type: 'success' | 'error' | 'info') {
+    this.uploadStatus = message;
+    this.statusType = type;
     
-    if (type === 'success' || type === 'error') {
+    if (type !== 'info') {
       setTimeout(() => {
-        this.uploadStatus.message = '';
-        this.uploadStatus.type = '';
+        this.uploadStatus = '';
       }, 5000);
     }
   }

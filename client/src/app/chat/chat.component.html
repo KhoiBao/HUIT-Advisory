@@ -1,0 +1,76 @@
+<div class="chat-container">
+  <div class="chat-header">
+    <div class="header-content">
+      <div class="header-info">
+        <i class="fa-solid fa-robot"></i>
+        <div>
+          <h2>HUIT IT Faculty Chatbot</h2>
+          <span class="status">
+            <i class="fa-solid fa-circle"></i> Online
+          </span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" (click)="clearChat()" title="Clear chat">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+        <a routerLink="/" class="icon-btn" title="Back to home">
+          <i class="fa-solid fa-home"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="messages-container" #messagesContainer>
+    <div class="message" *ngFor="let msg of messages" [ngClass]="msg.role">
+      <div class="message-avatar">
+        <i *ngIf="msg.role === 'assistant'" class="fa-solid fa-robot"></i>
+        <i *ngIf="msg.role === 'user'" class="fa-solid fa-user"></i>
+      </div>
+      <div class="message-content">
+        <div class="message-bubble">
+          {{ msg.content }}
+        </div>
+        <div class="message-time">
+          {{ msg.timestamp | date: 'HH:mm' }}
+        </div>
+      </div>
+    </div>
+
+    <div class="message assistant" *ngIf="isLoading">
+      <div class="message-avatar">
+        <i class="fa-solid fa-robot"></i>
+      </div>
+      <div class="message-content">
+        <div class="message-bubble typing">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-container">
+    <div class="input-wrapper">
+      <textarea
+        [(ngModel)]="userInput"
+        (keypress)="handleKeyPress($event)"
+        placeholder="Nhập câu hỏi của bạn..."
+        rows="1"
+        [disabled]="isLoading"
+      ></textarea>
+      <button 
+        class="send-btn"
+        (click)="sendMessage()"
+        [disabled]="!userInput.trim() || isLoading"
+      >
+        <i class="fa-solid fa-paper-plane"></i>
+      </button>
+    </div>
+    <div class="input-hint">
+      <i class="fa-solid fa-lightbulb"></i>
+      Nhấn Enter để gửi, Shift+Enter để xuống dòng
+    </div>
+  </div>
+</div>

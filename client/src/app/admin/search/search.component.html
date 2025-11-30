@@ -1,23 +1,45 @@
 <div class="search-data">
-  <h1>Search Data</h1>
-  <p class="subtitle">Tìm kiếm và xem dữ liệu trong Qdrant</p>
+<h1><i class="fa-solid fa-magnifying-glass"></i> Search Data</h1>
+<p class="subtitle">Tìm kiếm và quản lý dữ liệu trong Qdrant</p>
   
-  <div class="search-form">
-    <input
-      type="text"
-      [(ngModel)]="searchQuery"
-      placeholder="Nhập từ khóa tìm kiếm..."
-      class="search-input"
-      (keyup.enter)="search()"
-    />
-    <button (click)="search()" class="search-btn" [disabled]="isSearching">
-      <i [class]="isSearching ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-magnifying-glass'"></i>
-      {{ isSearching ? ' Searching...' : ' Search' }}
-    </button>
-  </div>
+<div class="search-controls">
+    <div class="search-form">
+        <input type="text" [(ngModel)]="searchQuery" placeholder="Nhập từ khóa tìm kiếm..." class="search-input"
+        (keypress)="handleKeyPress($event)"
+        [disabled]="isSearching"
+      />
+      <input
+        type="number"
+        [(ngModel)]="searchLimit"
+        placeholder="Limit"
+        class="limit-input"
+        min="1"
+        max="100"
+        [disabled]="isSearching"
+      />
+      <input
+        type="text"
+        [(ngModel)]="searchCollection"
+        placeholder="Collection (optional)"
+        class="collection-input"
+        [disabled]="isSearching"
+      />
+    <button (click)="search()" class="search-btn" [disabled]="isSearching || !searchQuery.trim()">
+        <i [class]="isSearching ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-magnifying-glass'"></i>
+        {{ isSearching ? 'Searching...' : 'Search' }}
+        </button>
+        <button (click)="clearSearch()" class="clear-btn" [disabled]="isSearching">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        </div>
+</div>
+
+<div *ngIf="searchError" class="error-message">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ searchError }}
+</div>
   
   <div class="search-results">
-    <div *ngIf="searchResults.length === 0 && !isSearching" class="empty-state">
+    <div *ngIf="searchResults.length === 0 && !isSearching && !searchError" class="empty-state">
       <i class="fa-solid fa-magnifying-glass"></i>
       <p>Nhập từ khóa để tìm kiếm</p>
     </div>
@@ -28,13 +50,33 @@
     </div>
 
     <div *ngIf="searchResults.length > 0" class="results-list">
+    <div class="results-header">
+        <h3>Found {{ searchResults.length }} result(s)</h3>
+    </div>
       <div *ngFor="let result of searchResults; let i = index" class="result-item">
         <div class="result-header">
-          <span class="result-number">#{{ i + 1 }}</span>
-          <span class="result-score">Score: {{ result.score?.toFixed(4) }}</span>
+        <div class="result-info">
+            <span class="result-number">#{{ i + 1 }}</span>
+            <span class="result-id">ID: {{ result.id }}</span>
+            <span class="result-score">
+                <i class="fa-solid fa-star"></i> {{ (result.score * 100).toFixed(2) }}%
+            </span>
+            </div>
+            <button (click)="deletePoint(result.id)" class="delete-btn" title="Delete point">
+                <i class="fa-solid fa-trash"></i>
+            </button>
         </div>
         <div class="result-content">
-          <p>{{ result.payload?.text || result.payload?.content || 'No content' }}</p>
+        <div *ngIf="result.payload?.title" class="result-title">
+            <i class="fa-solid fa-heading"></i> {{ result.payload.title }}
+        </div>
+        <div *ngIf="result.payload?.url" class="result-url">
+            <i class="fa-solid fa-link"></i>
+            <a [href]="result.payload.url" target="_blank">{{ result.payload.url }}</a>
+        </div>
+        <div class="result-text">
+            {{ result.payload?.text || result.payload?.content || 'No content available' }}
+        </div>
         </div>
       </div>
     </div>

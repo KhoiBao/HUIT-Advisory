@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-dashboard',
@@ -6,34 +7,53 @@ import { Component, OnInit } from '@angular/core';
   styleUrls: ['./dashboard.component.scss']
 })
 export class DashboardComponent implements OnInit {
-  stats = {
-    collections: 0,
-    totalPoints: 0,
-    totalVectors: 0,
-    memoryUsage: '0 MB'
-  };
-
-  constructor() {}
+  stats: any = null;
+  collections: string[] = [];
+  loading: boolean = true;
+  error: string = '';
+  apiUrl = `${environment.apiUrl}/admin`;
 
   ngOnInit() {
     this.loadStatistics();
+    this.loadCollections();
   }
 
   async loadStatistics() {
     try {
-      const response = await fetch('http://localhost:5000/api/admin/statistics');
-      const data = await response.json();
+      const response = await fetch(`${this.apiUrl}/stats`);
       
-      if (data.success) {
-        this.stats = {
-          collections: data.data.total_collections,
-          totalPoints: data.data.total_points,
-          totalVectors: data.data.total_vectors,
-          memoryUsage: data.data.memory_usage
-        };
+      console.log('Stats response status:', response.status);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: Failed to fetch statistics`);
       }
-    } catch (error) {
-      console.error('Failed to load statistics:', error);
+      
+      const data = await response.json();
+      console.log('Stats data:', data);
+      
+      this.stats = data;
+      this.loading = false;
+    } catch (error: any) {
+      console.error('Error loading statistics:', error);
+      this.error = error.message || 'Failed to load statistics';
+      this.loading = false;
     }
+  }
+
+  async loadCollections() {
+    try {
+      const response = await fetch(`${this.apiUrl}/collections`);
+      if (!response.ok) throw new Error('Failed to fetch collections');
+      
+      const data = await response.json();
+      this.collections = data.collections || [];
+    } catch (error) {
+      console.error('Error loading collections:', error);
+    }
+  }
+
+  async refreshStats() {
+    this.loading = true;
+    await this.loadStatistics();
   }
 }

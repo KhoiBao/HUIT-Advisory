@@ -210,14 +210,26 @@ def get_stats():
     """Get statistics about Qdrant data"""
     try:
         info = qdrant_client.get_collection(collection_name)
+        
+        # Handle different vector config structures
+        vectors_config = info.config.params.vectors
+        if isinstance(vectors_config, dict):
+            # If vectors is a dict, it might be named vectors
+            vector_size = list(vectors_config.values())[0].size if vectors_config else 1536
+            distance = list(vectors_config.values())[0].distance if vectors_config else "Cosine"
+        else:
+            # If vectors is an object with size and distance attributes
+            vector_size = getattr(vectors_config, 'size', 1536)
+            distance = getattr(vectors_config, 'distance', 'Cosine')
+        
         return jsonify({
             "collection": collection_name,
             "points_count": info.points_count,
             "vectors_count": info.vectors_count,
             "status": info.status,
             "config": {
-                "vector_size": info.config.params.vectors.size,
-                "distance": info.config.params.vectors.distance
+                "vector_size": vector_size,
+                "distance": str(distance)
             }
         }), 200
     except Exception as e:

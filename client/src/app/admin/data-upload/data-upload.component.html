@@ -1,50 +1,139 @@
 <div class="data-upload">
-  <h1>Upload Data</h1>
-  <p class="subtitle">Thêm dữ liệu từ URL vào Qdrant</p>
+<h1><i class="fa-solid fa-cloud-arrow-up"></i> Upload Data</h1>
+<p class="subtitle">Thêm dữ liệu vào Qdrant Vector Database</p>
   
-  <div class="upload-form">
+<!-- Tabs -->
+<div class="tabs">
+    <button [class.active]="activeTab === 'url'" (click)="setTab('url')" class="tab-btn">
+        <i class="fa-solid fa-link"></i> Single URL
+    </button>
+    <button [class.active]="activeTab === 'sitemap'" (click)="setTab('sitemap')" class="tab-btn">
+        <i class="fa-solid fa-sitemap"></i> Sitemap
+    </button>
+    <button [class.active]="activeTab === 'product'" (click)="setTab('product')" class="tab-btn">
+        <i class="fa-solid fa-box"></i> Product
+    </button>
+</div>
+
+<!-- Single URL Form -->
+<div *ngIf="activeTab === 'url'" class="upload-form">
     <div class="form-group">
-      <label for="url">Website URL</label>
+    <label for="url"><i class="fa-solid fa-globe"></i> URL</label>
       <input
         type="text"
         id="url"
-        [(ngModel)]="uploadForm.url"
-        placeholder="https://example.com"
-        [disabled]="uploadStatus.isUploading"
+        [(ngModel)]="urlForm.url"
+        placeholder="https://example.com/page"
+        [disabled]="isUploading"
       />
     </div>
     
     <div class="form-group">
-      <label for="collection">Collection Name</label>
+    <label for="title"><i class="fa-solid fa-heading"></i> Title (Optional)</label>
       <input
         type="text"
-        id="collection"
-        [(ngModel)]="uploadForm.collectionName"
-        [disabled]="uploadStatus.isUploading"
+        id="title"
+        [(ngModel)]="urlForm.title"
+        placeholder="Page title"
+        [disabled]="isUploading"
+      />
+    </div>
+
+    <div class="form-group">
+    <label for="querySelector"><i class="fa-solid fa-code"></i> Query Selector</label>
+      <input
+        type="text"
+        id="querySelector"
+        [(ngModel)]="urlForm.query_selector"
+        placeholder=".content"
+        [disabled]="isUploading"
       />
     </div>
     
     <div class="form-group">
-      <label for="chunkSize">Chunk Size</label>
-      <input
-        type="number"
-        id="chunkSize"
-        [(ngModel)]="uploadForm.chunkSize"
-        [disabled]="uploadStatus.isUploading"
-      />
-    </div>
-    
-    <div *ngIf="uploadStatus.message" 
-         [class]="'status-message ' + uploadStatus.type">
-      {{ uploadStatus.message }}
+        <label for="urlCollection"><i class="fa-solid fa-database"></i> Collection (Optional)</label>
+        <input type="text" id="urlCollection" [(ngModel)]="urlForm.collection" placeholder="Default collection"
+            [disabled]="isUploading" />
     </div>
     
     <button 
       (click)="uploadFromUrl()" 
-      [disabled]="uploadStatus.isUploading"
+      [disabled]="isUploading || !urlForm.url.trim()"
       class="upload-btn">
-      <i [class]="uploadStatus.isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"></i>
-      {{ uploadStatus.isUploading ? ' Uploading...' : ' Upload Data' }}
+      <i [class]="isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"></i>
+      {{ isUploading ? 'Uploading...' : 'Upload from URL' }}
     </button>
   </div>
+
+  <!-- Sitemap Form -->
+  <div *ngIf="activeTab === 'sitemap'" class="upload-form">
+    <div class="form-group">
+      <label for="sitemapUrl"><i class="fa-solid fa-sitemap"></i> Sitemap URL</label>
+      <input
+        type="text"
+        id="sitemapUrl"
+        [(ngModel)]="sitemapForm.sitemap_url"
+        placeholder="https://example.com/sitemap.xml"
+        [disabled]="isUploading"
+      />
+    </div>
+    
+    <div class="form-group">
+      <label for="sitemapCollection"><i class="fa-solid fa-database"></i> Collection (Optional)</label>
+      <input
+        type="text"
+        id="sitemapCollection"
+        [(ngModel)]="sitemapForm.collection"
+        placeholder="Default collection"
+        [disabled]="isUploading"
+      />
+    </div>
+    
+    <button 
+      (click)="crawlSitemap()" 
+      [disabled]="isUploading || !sitemapForm.sitemap_url.trim()"
+      class="upload-btn">
+      <i [class]="isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-robot'"></i>
+      {{ isUploading ? 'Crawling...' : 'Crawl Sitemap' }}
+    </button>
+  </div>
+
+  <!-- Product Form -->
+  <div *ngIf="activeTab === 'product'" class="upload-form">
+    <div class="form-group">
+      <label for="productUrl"><i class="fa-solid fa-box"></i> Product URL</label>
+      <input
+        type="text"
+        id="productUrl"
+        [(ngModel)]="productForm.product_url"
+        placeholder="https://example.com/product/123"
+        [disabled]="isUploading"
+      />
+    </div>
+    
+    <div class="form-group">
+      <label for="productCollection"><i class="fa-solid fa-database"></i> Collection (Optional)</label>
+      <input
+        type="text"
+        id="productCollection"
+        [(ngModel)]="productForm.collection"
+        placeholder="Default collection"
+        [disabled]="isUploading"
+      />
+    </div>
+    
+    <button 
+      (click)="crawlProduct()" 
+      [disabled]="isUploading || !productForm.product_url.trim()"
+      class="upload-btn">
+    <i [class]="isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-download'"></i>
+    {{ isUploading ? 'Crawling...' : 'Crawl Product' }}
+    </button>
+  </div>
+<!-- Status Message -->
+<div *ngIf="uploadStatus" [class]="'status-message ' + statusType">
+    <i
+        [class]="statusType === 'success' ? 'fa-solid fa-check-circle' : statusType === 'error' ? 'fa-solid fa-times-circle' : 'fa-solid fa-info-circle'"></i>
+    {{ uploadStatus }}
+</div>
 </div>
