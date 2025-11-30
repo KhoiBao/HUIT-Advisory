@@ -1,0 +1,42 @@
+<div class="dashboard">
+  <h1>Dashboard</h1>
+  <p class="subtitle">Quản lý dữ liệu Qdrant Vector Database</p>
+  
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-database"></i></div>
+      <div class="stat-info">
+        <h3>Collections</h3>
+        <p class="stat-value">{{ stats.collections }}</p>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-chart-simple"></i></div>
+      <div class="stat-info">
+        <h3>Total Points</h3>
+        <p class="stat-value">{{ stats.totalPoints }}</p>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-table-cells"></i></div>
+      <div class="stat-info">
+        <h3>Vectors</h3>
+        <p class="stat-value">{{ stats.totalVectors }}</p>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon"><i class="fa-solid fa-memory"></i></div>
+      <div class="stat-info">
+        <h3>Memory</h3>
+        <p class="stat-value">{{ stats.memoryUsage }}</p>
+      </div>
+    </div>
+  </div>
+  
+  <button (click)="loadStatistics()" class="refresh-btn">
+    <i class="fa-solid fa-rotate"></i> Refresh Statistics
+  </button>
+</div>

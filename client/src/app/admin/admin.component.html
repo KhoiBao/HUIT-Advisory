@@ -1,0 +1,33 @@
+<div class="admin-container">
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo-section">
+      <h2><i class="fa-solid fa-graduation-cap"></i> HUIT Admin</h2>
+      <p>Chatbot Management</p>
+    </div>
+    
+    <ul class="nav-menu">
+      <li *ngFor="let item of navItems">
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          class="nav-link"
+        >
+          <span class="nav-icon"><i [class]="item.icon"></i></span>
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      </li>
+    </ul>
+    
+    <div class="sidebar-footer">
+      <a href="/" class="back-home"><i class="fa-solid fa-arrow-left"></i> Về trang chủ</a>
+      <p>Khoa Công nghệ Thông tin</p>
+      <p>ĐH Công Thương TP.HCM</p>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <router-outlet></router-outlet>
+  </main>
+</div>

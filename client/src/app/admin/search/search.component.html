@@ -1,0 +1,42 @@
+<div class="search-data">
+  <h1>Search Data</h1>
+  <p class="subtitle">Tìm kiếm và xem dữ liệu trong Qdrant</p>
+  
+  <div class="search-form">
+    <input
+      type="text"
+      [(ngModel)]="searchQuery"
+      placeholder="Nhập từ khóa tìm kiếm..."
+      class="search-input"
+      (keyup.enter)="search()"
+    />
+    <button (click)="search()" class="search-btn" [disabled]="isSearching">
+      <i [class]="isSearching ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-magnifying-glass'"></i>
+      {{ isSearching ? ' Searching...' : ' Search' }}
+    </button>
+  </div>
+  
+  <div class="search-results">
+    <div *ngIf="searchResults.length === 0 && !isSearching" class="empty-state">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <p>Nhập từ khóa để tìm kiếm</p>
+    </div>
+
+    <div *ngIf="isSearching" class="loading-state">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      <p>Đang tìm kiếm...</p>
+    </div>
+
+    <div *ngIf="searchResults.length > 0" class="results-list">
+      <div *ngFor="let result of searchResults; let i = index" class="result-item">
+        <div class="result-header">
+          <span class="result-number">#{{ i + 1 }}</span>
+          <span class="result-score">Score: {{ result.score?.toFixed(4) }}</span>
+        </div>
+        <div class="result-content">
+          <p>{{ result.payload?.text || result.payload?.content || 'No content' }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

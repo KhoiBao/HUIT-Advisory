@@ -13,23 +13,30 @@ chat_bp = Blueprint('chat', __name__)
 
 rag_agent = RAGAgent()
 
-@chat_bp.route('/chat-ai', methods=['GET'])
+@chat_bp.route('/chat', methods=['POST'])
 def chat_ai():
-    user_message = request.args.get('message', '').strip()
+    """Chat endpoint - returns JSON response"""
+    data = request.get_json()
+    user_message = data.get('message', '').strip()
+    
     if not user_message:
         return jsonify({"error": "No message provided"}), 400
     
     conversation = session.get('conversation', [])
-    if not conversation:
-        conversation = []  # Khởi tạo conversation nếu chưa có
-
     conversation = update_conversation(conversation, 'user', user_message, "")
-    final_answer = rag_agent.generate_response(user_message, conversation)
-
-    conversation = update_conversation(conversation, 'assistant', final_answer, "")
-    # Cập nhật session
-    session['conversation'] = conversation
-    return final_answer
+    
+    try:
+        final_answer = rag_agent.generate_response(user_message, conversation)
+        conversation = update_conversation(conversation, 'assistant', final_answer, "")
+        session['conversation'] = conversation
+        
+        return jsonify({
+            "message": final_answer,
+            "conversation": conversation
+        }), 200
+    except Exception as e:
+        logging.error(f"Chat error: {str(e)}")
+        return jsonify({"error": "Internal server error"}), 500
 
 @chat_bp.route('/reset-context', methods=['POST'])
 def reset_context():

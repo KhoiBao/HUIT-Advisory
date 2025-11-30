@@ -1,0 +1,14 @@
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-admin',
+  templateUrl: './admin.component.html',
+  styleUrls: ['./admin.component.scss']
+})
+export class AdminComponent {
+  navItems = [
+    { path: '/admin/dashboard', label: 'Dashboard', icon: 'fa-solid fa-chart-line' },
+    { path: '/admin/data-upload', label: 'Upload Data', icon: 'fa-solid fa-upload' },
+    { path: '/admin/search', label: 'Search Data', icon: 'fa-solid fa-magnifying-glass' }
+  ];
+}

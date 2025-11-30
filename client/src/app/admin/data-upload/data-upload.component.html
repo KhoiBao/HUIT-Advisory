@@ -1,0 +1,50 @@
+<div class="data-upload">
+  <h1>Upload Data</h1>
+  <p class="subtitle">Thêm dữ liệu từ URL vào Qdrant</p>
+  
+  <div class="upload-form">
+    <div class="form-group">
+      <label for="url">Website URL</label>
+      <input
+        type="text"
+        id="url"
+        [(ngModel)]="uploadForm.url"
+        placeholder="https://example.com"
+        [disabled]="uploadStatus.isUploading"
+      />
+    </div>
+    
+    <div class="form-group">
+      <label for="collection">Collection Name</label>
+      <input
+        type="text"
+        id="collection"
+        [(ngModel)]="uploadForm.collectionName"
+        [disabled]="uploadStatus.isUploading"
+      />
+    </div>
+    
+    <div class="form-group">
+      <label for="chunkSize">Chunk Size</label>
+      <input
+        type="number"
+        id="chunkSize"
+        [(ngModel)]="uploadForm.chunkSize"
+        [disabled]="uploadStatus.isUploading"
+      />
+    </div>
+    
+    <div *ngIf="uploadStatus.message" 
+         [class]="'status-message ' + uploadStatus.type">
+      {{ uploadStatus.message }}
+    </div>
+    
+    <button 
+      (click)="uploadFromUrl()" 
+      [disabled]="uploadStatus.isUploading"
+      class="upload-btn">
+      <i [class]="uploadStatus.isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"></i>
+      {{ uploadStatus.isUploading ? ' Uploading...' : ' Upload Data' }}
+    </button>
+  </div>
+</div>
