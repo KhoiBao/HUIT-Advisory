@@ -4,6 +4,9 @@
   
 <!-- Tabs -->
 <div class="tabs">
+    <button [class.active]="activeTab === 'file'" (click)="setTab('file')" class="tab-btn">
+      <i class="fa-solid fa-file-upload"></i> Upload File
+    </button>
     <button [class.active]="activeTab === 'url'" (click)="setTab('url')" class="tab-btn">
         <i class="fa-solid fa-link"></i> Single URL
     </button>
@@ -13,6 +16,78 @@
     <button [class.active]="activeTab === 'product'" (click)="setTab('product')" class="tab-btn">
         <i class="fa-solid fa-box"></i> Product
     </button>
+</div>
+
+<!-- File Upload Form -->
+<div *ngIf="activeTab === 'file'" class="upload-form">
+  <form [formGroup]="fileForm">
+    <div class="form-instructions">
+      <p><strong>Supported formats:</strong> .txt, .docx, .pdf</p>
+      <p><strong>Maximum file size:</strong> 10MB</p>
+      <p><strong>Processing:</strong> File will be automatically chunked and embedded</p>
+    </div>
+
+    <div class="form-group">
+      <label for="file"><i class="fa-solid fa-file"></i> Select File *</label>
+      <input type="file" id="file" (change)="onFileSelected($event)" accept=".txt,.docx,.pdf" [disabled]="isUploading"
+        required />
+      <div class="file-info" *ngIf="selectedFile">
+        <i class="fa-solid fa-file-alt"></i>
+        <span class="file-name">{{ selectedFile.name }}</span>
+        <span class="file-size">({{ formatFileSize(selectedFile.size) }})</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="fileTitle"><i class="fa-solid fa-tag"></i> Tên chương trình / Ngành học *</label>
+      <input type="text" id="fileTitle" formControlName="title"
+        placeholder="Ví dụ: Chương trình Khoa học Dữ liệu, Chương trình An toàn Thông tin, v.v."
+        [disabled]="isUploading" />
+      <small class="form-help">
+        Tên này sẽ được lưu vào metadata để phân biệt tài liệu của các ngành/chương trình khác nhau
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="fileTags"><i class="fa-solid fa-tags"></i> Tags (Optional)</label>
+      <input type="text" id="fileTags" formControlName="tags" placeholder="Ví dụ: CNTT, 2024, đại học"
+        [disabled]="isUploading" />
+      <small class="form-help">
+        Thêm tags để dễ tìm kiếm (phân cách bằng dấu phẩy)
+      </small>
+    </div>
+
+    <div class="form-group">
+      <label for="fileCollection"><i class="fa-solid fa-database"></i> Collection Name</label>
+      <input type="text" id="fileCollection" formControlName="collection" placeholder="Collection name"
+        [disabled]="isUploading" />
+    </div>
+
+    <div class="form-group">
+      <label for="parsingMode"><i class="fa-solid fa-cogs"></i> Parsing Mode</label>
+      <select id="parsingMode" formControlName="parsing_mode" [disabled]="isUploading" class="form-select">
+        <option value="chunk">Chunk Mode (Split with overlap)</option>
+        <option value="full">Full Mode (Entire document as 1 point)</option>
+        <option value="structured">Structured Mode (Hierarchical sections)</option>
+      </select>
+      <small class="form-help">
+        <strong>Chunk:</strong> Splits into chunks with overlap (best for search, no data loss)<br>
+        <strong>Full:</strong> Saves entire document as 1 point (no splitting)<br>
+        <strong>Structured:</strong> Parses numbered sections (1., 1.1., etc.) - each section = 1 point
+      </small>
+    </div>
+
+    <div class="form-group" *ngIf="fileForm.value.parsing_mode === 'chunk'">
+      <label for="chunkSize"><i class="fa-solid fa-cut"></i> Chunk Size (characters)</label>
+      <input type="number" id="chunkSize" formControlName="chunk_size" placeholder="500" min="100" max="2000"
+        [disabled]="isUploading" />
+    </div>
+    <button (click)="uploadFile()" [disabled]="!selectedFile || isUploading || fileForm.invalid" class="upload-btn">
+      <i [class]="isUploading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"></i>
+      {{ isUploading ? 'Đang upload...' : 'Upload File' }}
+    </button>
+  </form>
+</div>
 </div>
 
 <!-- Single URL Form -->
@@ -135,5 +210,4 @@
     <i
         [class]="statusType === 'success' ? 'fa-solid fa-check-circle' : statusType === 'error' ? 'fa-solid fa-times-circle' : 'fa-solid fa-info-circle'"></i>
     {{ uploadStatus }}
-</div>
 </div>

@@ -1,9 +1,12 @@
 import { Component, OnInit, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { environment } from '../../environments/environment';
+import { marked } from 'marked';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  htmlContent?: SafeHtml;
   timestamp: Date;
 }
 
@@ -20,6 +23,14 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   isLoading: boolean = false;
   apiUrl = environment.apiUrl;
   private shouldScroll = false;
+
+  constructor(private sanitizer: DomSanitizer) {
+    // Configure marked for better markdown rendering
+    marked.setOptions({
+      breaks: true,
+      gfm: true
+    });
+  }
 
   ngOnInit() {
     this.resetConversation();
@@ -84,10 +95,15 @@ export class ChatComponent implements OnInit, AfterViewChecked {
 
       const data = await response.json();
 
+      // Parse markdown and sanitize HTML
+      const rawMarkdown = this.extractMarkdown(data.message);
+      const htmlContent = await marked.parse(rawMarkdown);
+      
       // Add assistant message
       this.messages.push({
         role: 'assistant',
         content: data.message,
+        htmlContent: this.sanitizer.bypassSecurityTrustHtml(htmlContent),
         timestamp: new Date()
       });
       this.shouldScroll = true;
@@ -116,6 +132,15 @@ export class ChatComponent implements OnInit, AfterViewChecked {
     this.messages = [];
     this.resetConversation();
     this.addWelcomeMessage();
+  }
+
+  private extractMarkdown(text: string): string {
+    // Remove ```markdown wrapper if present
+    const markdownMatch = text.match(/```markdown\s*([\s\S]*?)```/);
+    if (markdownMatch) {
+      return markdownMatch[1].trim();
+    }
+    return text;
   }
 
   private scrollToBottom() {
