@@ -57,9 +57,13 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   }
 
   addWelcomeMessage() {
+    const welcomeText = `Xin chào! Tôi là chatbot hỗ trợ của Khoa Công nghệ Thông tin - Đại học Công Thương TP.HCM. 👋
+Hãy đặt câu hỏi của bạn! 😊`;
+    
     this.messages.push({
       role: 'assistant',
-      content: 'Xin chào! Tôi là chatbot hỗ trợ của Khoa Công nghệ Thông tin. Bạn có thể hỏi tôi về chương trình đào tạo, tuyển sinh, hoặc các hoạt động của khoa. 😊',
+      content: welcomeText,
+      htmlContent: this.sanitizer.bypassSecurityTrustHtml(welcomeText.replace(/\n/g, '<br>')),
       timestamp: new Date()
     });
     this.shouldScroll = true;
