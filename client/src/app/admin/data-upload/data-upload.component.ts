@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 
@@ -7,9 +7,12 @@ import { environment } from '../../../environments/environment';
   templateUrl: './data-upload.component.html',
   styleUrls: ['./data-upload.component.scss']
 })
-export class DataUploadComponent {
+export class DataUploadComponent implements OnInit {
   apiUrl = `${environment.apiUrl}/admin/data`;
   activeTab: 'file' | 'url' | 'sitemap' | 'product' = 'file';
+  
+  collections: string[] = ['FIT-HUIT-Collection'];
+  isLoadingCollections = false;
   
   // File upload
   selectedFile: File | null = null;
@@ -19,17 +22,17 @@ export class DataUploadComponent {
     url: '',
     title: '',
     query_selector: '.content',
-    collection: ''
+    collection: 'FIT-HUIT-Collection'
   };
 
   sitemapForm = {
     sitemap_url: '',
-    collection: ''
+    collection: 'FIT-HUIT-Collection'
   };
 
   productForm = {
     product_url: '',
-    collection: ''
+    collection: 'FIT-HUIT-Collection'
   };
 
   uploadStatus: string = '';
@@ -40,10 +43,41 @@ export class DataUploadComponent {
     this.fileForm = this.fb.group({
       title: ['', Validators.required], // Required now
       tags: [''],
-      collection: [''],
+      collection: ['FIT-HUIT-Collection'],
       chunk_size: [500, [Validators.min(100), Validators.max(5000)]],
       parsing_mode: ['chunk'] // 'chunk', 'structured', or 'full'
     });
+  }
+
+  ngOnInit() {
+    this.loadCollections();
+  }
+
+  async loadCollections() {
+    this.isLoadingCollections = true;
+    try {
+      const response = await fetch(`${environment.apiUrl}/admin/collections`, {
+        credentials: 'include'
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        if (data.collections && data.collections.length > 0) {
+          this.collections = data.collections;
+          
+          // Ensure FIT-HUIT-Collection is first if it exists
+          const fitIndex = this.collections.indexOf('FIT-HUIT-Collection');
+          if (fitIndex > 0) {
+            this.collections.splice(fitIndex, 1);
+            this.collections.unshift('FIT-HUIT-Collection');
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error loading collections:', error);
+    } finally {
+      this.isLoadingCollections = false;
+    }
   }
 
   setTab(tab: 'file' | 'url' | 'sitemap' | 'product') {

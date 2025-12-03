@@ -39,7 +39,7 @@
     </div>
 
     <div class="form-group">
-      <label for="fileTitle"><i class="fa-solid fa-tag"></i> Tên chương trình / Ngành học *</label>
+      <label for="fileTitle"><i class="fa-solid fa-tag"></i> Filename</label>
       <input type="text" id="fileTitle" formControlName="title"
         placeholder="Ví dụ: Chương trình Khoa học Dữ liệu, Chương trình An toàn Thông tin, v.v."
         [disabled]="isUploading" />
@@ -59,8 +59,12 @@
 
     <div class="form-group">
       <label for="fileCollection"><i class="fa-solid fa-database"></i> Collection Name</label>
-      <input type="text" id="fileCollection" formControlName="collection" placeholder="Collection name"
-        [disabled]="isUploading" />
+      <select id="fileCollection" formControlName="collection" [disabled]="isUploading" class="form-select">
+        <option *ngFor="let col of collections" [value]="col">{{ col }}</option>
+      </select>
+      <small class="form-help">
+        Chọn collection để lưu dữ liệu. Mặc định: <strong>FIT-HUIT-Collection</strong>
+      </small>
     </div>
 
     <div class="form-group">
@@ -126,9 +130,13 @@
     </div>
     
     <div class="form-group">
-        <label for="urlCollection"><i class="fa-solid fa-database"></i> Collection (Optional)</label>
-        <input type="text" id="urlCollection" [(ngModel)]="urlForm.collection" placeholder="Default collection"
-            [disabled]="isUploading" />
+        <label for="urlCollection"><i class="fa-solid fa-database"></i> Collection Name</label>
+        <select id="urlCollection" [(ngModel)]="urlForm.collection" [disabled]="isUploading" class="form-select">
+          <option *ngFor="let col of collections" [value]="col">{{ col }}</option>
+        </select>
+        <small class="form-help">
+          Chọn collection để lưu dữ liệu. Mặc định: <strong>FIT-HUIT-Collection</strong>
+        </small>
     </div>
     
     <button 
@@ -154,14 +162,18 @@
     </div>
     
     <div class="form-group">
-      <label for="sitemapCollection"><i class="fa-solid fa-database"></i> Collection (Optional)</label>
-      <input
-        type="text"
+      <label for="sitemapCollection"><i class="fa-solid fa-database"></i> Collection Name</label>
+      <select
         id="sitemapCollection"
         [(ngModel)]="sitemapForm.collection"
-        placeholder="Default collection"
         [disabled]="isUploading"
-      />
+        class="form-select"
+      >
+        <option *ngFor="let col of collections" [value]="col">{{ col }}</option>
+      </select>
+      <small class="form-help">
+        Chọn collection để lưu dữ liệu. Mặc định: <strong>FIT-HUIT-Collection</strong>
+      </small>
     </div>
     
     <button 
@@ -187,14 +199,18 @@
     </div>
     
     <div class="form-group">
-      <label for="productCollection"><i class="fa-solid fa-database"></i> Collection (Optional)</label>
-      <input
-        type="text"
+      <label for="productCollection"><i class="fa-solid fa-database"></i> Collection Name</label>
+      <select
         id="productCollection"
         [(ngModel)]="productForm.collection"
-        placeholder="Default collection"
         [disabled]="isUploading"
-      />
+        class="form-select"
+      >
+        <option *ngFor="let col of collections" [value]="col">{{ col }}</option>
+      </select>
+      <small class="form-help">
+        Chọn collection để lưu dữ liệu. Mặc định: <strong>FIT-HUIT-Collection</strong>
+      </small>
     </div>
     
     <button 
