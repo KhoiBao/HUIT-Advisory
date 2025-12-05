@@ -1,0 +1,45 @@
+<div class="content">
+    <button class="chatbot-toggler" style="display: flex; align-items: center; justify-content: center;"
+        (click)="toggleChatbot()">
+        <span class="material-symbols-rounded">
+            <img src="/assets/images/robot.jpg" alt="icon" style="width: 80%; height: 80%; border-radius: 50%;" />
+        </span>
+        <span style="font-size: 24px; font-weight: bold; color: #fff;">✕</span>
+    </button>
+    <div class="chatbot">
+        <header>
+            <h3 class="chatbot-header" style="color: #fff">FIT CHATBOT</h3>
+            <div class="icon-bar">
+                <span class="material-symbols-outlined zoom-ico" style="right: 45px;"
+                    (click)="routeChat()">pan_zoom</span>
+                <span class="material-symbols-rounded close-btn" (click)="closeChatbot()">close</span>
+            </div>
+        </header>
+        <ul #chatbox class="chatbox">
+            <li *ngFor="let chat of chatHistory" [class]="'chat ' + chat.className">
+                <span *ngIf="chat.className === 'incoming'" class="logo-circle">
+                    <img src="/assets/images/robot.jpg" alt="icon" width="30" height="30" />
+                </span>
+                <div [innerHTML]="chat.content"></div>
+            </li>
+            <li class="chat incoming" *ngIf="isLoading">
+                <span class="logo-circle">
+                    <img src="/assets/images/robot.jpg" alt="icon" width="30" height="30" />
+                </span>
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </li>
+        </ul>
+        <div class="chat-input">
+            <textarea #chatInput placeholder="Enter your question here..." spellcheck="false" required
+                [(ngModel)]="userMessage" (input)="adjustTextareaHeight()"
+                (keydown.enter)="handleEnterKey($event)"></textarea>
+            <span class="material-symbols-rounded" id="send-btn"
+                style="color: #1e40af; cursor: pointer; height: 55px; display: flex; align-items: center; font-size: 24px; font-weight: bold;"
+                (click)="handleChat()">send</span>
+        </div>
+    </div>
+</div>

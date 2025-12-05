@@ -1,0 +1,426 @@
+*:not([class^="material-symbols-"]):not([class*=" material-symbols-"]) {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Poppins", sans-serif;
+}
+
+.chatbot-toggler {
+    position       : fixed;
+    bottom         : 30px;
+    right          : 35px;
+    outline        : none;
+    border         : none;
+    height         : 50px;
+    width          : 50px;
+    display        : flex;
+    cursor         : pointer;
+    align-items    : center;
+    justify-content: center;
+    border-radius  : 50%;
+    background     : #1e40af;
+    transition     : all 0.2s ease;
+    z-index        : 100000;
+}
+
+body.show-chatbot .chatbot-toggler {
+    transform: rotate(90deg);
+}
+
+.chatbot-toggler span {
+    color   : #fff;
+    position: absolute;
+}
+
+.chatbot-toggler span:last-child,
+body.show-chatbot .chatbot-toggler span:first-child {
+    opacity: 0;
+}
+
+body.show-chatbot .chatbot-toggler span:last-child {
+    opacity: 1;
+}
+
+.chatbot {
+    position        : fixed;
+    right           : 35px;
+    bottom          : 90px;
+    width           : 100%;
+    max-width       : 500px;
+    background      : #fff;
+    border-radius   : 15px;
+    overflow        : hidden;
+    opacity         : 0;
+    pointer-events  : none;
+    transform       : scale(0.5);
+    transform-origin: bottom right;
+    box-shadow      : 0 0 128px 0 rgba(0, 0, 0, 0.1),
+        0 32px 64px -48px rgba(0, 0, 0, 0.5);
+    transition: all 0.1s ease;
+    height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.chatbot ul {
+    list-style-type: disc;
+}
+
+body.show-chatbot .chatbot {
+    opacity       : 1;
+    pointer-events: auto;
+    transform     : scale(1);
+    z-index       : 99999;
+}
+
+.chatbot header {
+    padding   : 12px 0;
+    position  : relative;
+    text-align: center;
+    color     : #fff;
+    background: #1e40af;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.chatbot header span {
+    position : absolute;
+    right    : 15px;
+    top      : 50%;
+    display  : block;
+    cursor   : pointer;
+    transform: translateY(-50%);
+}
+
+.chatbot header h3.chatbot-header {
+    margin-bottom: 0px;
+    margin-top: 0px;
+}
+
+header h2 {
+    font-size: 1.4rem;
+}
+
+.chatbot .chatbox {
+    overflow-y: auto;
+    padding   : 10px;
+    margin-bottom: 0px !important;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.chatbot :where(.chatbox, textarea)::-webkit-scrollbar {
+    width: 6px;
+}
+
+.chatbot :where(.chatbox, textarea)::-webkit-scrollbar-track {
+    background   : #fff;
+    border-radius: 25px;
+}
+
+.chatbot :where(.chatbox, textarea)::-webkit-scrollbar-thumb {
+    background   : #ccc;
+    border-radius: 25px;
+}
+
+.chatbox .chat {
+    display   : flex;
+    list-style: none;
+}
+
+.chatbox .outgoing {
+    margin         : 20px 0;
+    justify-content: flex-end;
+}
+
+.chatbox .incoming table {
+    width          : 100%;
+    border-collapse: collapse;
+    overflow-x     : auto;
+    display        : block;
+}
+
+.chatbox .incoming {
+    max-width : 100%;
+    overflow-x: auto;
+}
+
+.chatbox .incoming span {
+    width        : 32px;
+    height       : 32px;
+    color        : #fff;
+    cursor       : default;
+    text-align   : center;
+    align-self   : flex-end;
+    border-radius: 4px;
+    margin       : 0 10px 7px 0;
+}
+
+.chatbox .chat div {
+    border-radius: 10px 10px 0 10px;
+    padding      : 12px;
+    margin       : 0px;
+    max-width    : 85%;
+    color        : #fff;
+    background   : #1e40af;
+    font-size    : 0.9rem;
+}
+
+.chatbox .logo-circle {
+    display: inline-block;
+    border-radius: 50% !important;
+    overflow: hidden;
+    border: 3px solid transparent;
+
+    background: linear-gradient(#fff, #fff) padding-box, linear-gradient(to right, #ff7e5f, #feb47b) border-box;
+}
+
+.chatbox .chat ul {
+    margin        : 0px 0px 0px 25px;
+    padding       : 0px;
+    display       : flex;
+    flex-direction: column;
+    gap           : 0.5rem;
+}
+
+.chatbox .chat ol li {
+    margin : 0px;
+    padding: 0px;
+}
+
+.chatbox .chat p {
+    margin : 0px !important;
+    padding: 0px !important;
+}
+
+.chat.incoming p {
+    margin : 0px !important;
+}
+
+.chatbox .chat ol {
+    margin        : 0px 0px 0px 25px;
+    display       : flex;
+    flex-direction: column;
+    gap           : 0.5rem;
+}
+
+.chatbox .chat div img {
+    height       : 125px;
+    width        : 200px;
+    margin       : 3px;
+    border-radius: 5px;
+    box-shadow   : 5px;
+}
+
+.chatbox .incoming div {
+    border-radius: 10px 10px 10px 0;
+
+}
+
+.chatbox .incoming ol li {
+    margin : 0px;
+    padding: 3px;
+}
+
+.chatbox .incoming ol {
+    padding: 0px;
+}
+
+.chatbox .incoming table {
+    border-collapse: collapse;
+    width          : 100%;
+    margin         : 25px 0;
+    font-size      : 1em;
+    font-family    : Arial, sans-serif;
+    border         : 1px solid #ddd;
+}
+
+.chatbox .incoming table th,
+td {
+    border    : 1px solid #ddd;
+    padding   : 12px 15px;
+    text-align: left;
+}
+
+.chatbox .incoming table th {
+    background-color: #f2f2f2;
+    font-weight     : bold;
+}
+
+.chatbox .incoming table tr:nth-child(even) {
+    background-color: #f9f9f9;
+}
+
+.chatbox .chat div.error {
+    color     : #721c24;
+    background: #f8d7da;
+}
+
+.chatbox .incoming div {
+    color     : #000;
+    background: #f2f2f2;
+}
+
+.chatbot .chat-input {
+    display   : flex;
+    gap       : 5px;
+    width     : 100%;
+    background: #fff;
+    padding   : 0px 20px;
+    border-top: 1px solid #ddd;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.chat-input textarea {
+    height    : 55px;
+    width     : 100%;
+    border    : none;
+    outline   : none;
+    resize    : none;
+    max-height: 180px;
+    padding   : 10px 3px 10px 0;
+    align-content: center;
+}
+
+.chat-input span {
+    display: flex;
+    color      : #1e40af;
+    cursor     : pointer;
+    height     : 55px;
+    display    : flex;
+    align-items: center;
+    visibility : hidden;
+    font-size  : 1.35rem;
+    transition : all 0.2s ease;
+}
+
+.chat-input span:hover {
+    transform: scale(1.1);
+}
+
+.chat-input textarea:valid~span {
+    visibility: visible;
+}
+
+.icon-bar{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-bar .material-symbols-outlined,
+.icon-bar .material-symbols-rounded{
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.icon-bar .zoom-ico {
+  position: absolute;
+  right: 45px;
+}
+
+.icon-bar .zoom-ico:hover {
+  transform: scale(1.2) translateY(-50%);
+  color: #fff;
+}
+
+.icon-bar .close-btn:hover {
+  transform: scale(1.2) translateY(-50%);
+  color: #fff;
+}
+
+.typing-indicator {
+  display: flex;
+  gap: 0px;
+  padding: 12px;
+  background: #f2f2f2;
+  border-radius: 10px 10px 10px 0;
+  width: fit-content;
+  align-items: center;
+}
+
+.typing-indicator span {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50%;
+  background: #999;
+  animation: typing 1.4s infinite;
+  margin: 0px 10px 0px 0px !important;
+}
+
+.typing-indicator span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing-indicator span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes typing {
+  0%, 60%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-10px);
+  }
+}
+
+
+@media (max-width: 992px) {
+    .chatbot {
+    position        : fixed;
+    right           : 35px;
+    bottom          : 90px;
+    width: 100%;
+    max-width       : 500px;
+    background      : #fff;
+    border-radius   : 15px;
+    overflow        : hidden;
+    opacity         : 0;
+    pointer-events  : none;
+    transform       : scale(0.5);
+    transform-origin: bottom right;
+    box-shadow      : 0 0 128px 0 rgba(0, 0, 0, 0.1),
+        0 32px 64px -48px rgba(0, 0, 0, 0.5);
+    transition: all 0.1s ease;
+    height: 80vh;
+    display: flex;
+    flex-direction: column;
+}
+}
+
+
+
+@media (max-width: 576px) {
+    .chatbot-toggler {
+        right : 20px;
+        bottom: 20px;
+    }
+
+    .chatbot {
+        right        : 0;
+        bottom       : 0;
+        height       : 100%;
+        border-radius: 0;
+        width        : 100%;
+        max-width: 576px;
+    }
+
+    .chatbot .chatbox {
+        height : 90%;
+        padding: 25px 15px 100px;
+    }
+
+    .chatbot .chat-input {
+        padding: 5px 15px;
+    }
+
+    .chatbot header span {
+        display: block;
+    }
+}
+
+  

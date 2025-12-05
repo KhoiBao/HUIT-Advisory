@@ -10,6 +10,7 @@ import { AdminComponent } from './admin/admin.component';
 import { DashboardComponent } from './admin/dashboard/dashboard.component';
 import { DataUploadComponent } from './admin/data-upload/data-upload.component';
 import { SearchComponent } from './admin/search/search.component';
+import { ChatbotComponent } from './chatbot/chatbot.component';
 
 @NgModule({
   declarations: [
@@ -25,7 +26,8 @@ import { SearchComponent } from './admin/search/search.component';
     BrowserModule,
     AppRoutingModule,
     FormsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    ChatbotComponent
   ],
   providers: [],
   bootstrap: [AppComponent]

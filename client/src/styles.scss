@@ -1,1 +1,42 @@
 /* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
+
+/* ===== CHATBOT GLOBAL POPUP STYLES ===== */
+body.show-chatbot .chatbot {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: scale(1) !important;
+    z-index: 99999 !important;
+}
+
+body.show-chatbot .chatbot-toggler {
+    transform: rotate(90deg) !important;
+}
+
+body.show-chatbot .chatbot-toggler span:last-child {
+    opacity: 1 !important;
+}
+
+body.show-chatbot .chatbot-toggler span:first-child {
+    opacity: 0 !important;
+}
+
+.chatbot-toggler {
+    z-index: 100000 !important;
+}
+
+.chatbot {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: all 0.1s ease !important;
+}
+
+.chatbot-toggler span:first-child {
+    opacity: 1 !important;
+}
+
+.chatbot-toggler span:last-child {
+    opacity: 0 !important;
+}
