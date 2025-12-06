@@ -1,13 +1,4 @@
-"""
-Document Parser Service - Parse structured documents with hierarchical numbering
 
-Supports parsing documents with section numbering like:
-- 1., 1.1., 1.1.1., 1.2.3.4. etc.
-
-Returns:
-- Hierarchical JSON tree
-- Flat documents list for embedding
-"""
 import re
 import uuid
 from typing import List, Dict, Tuple, Optional
@@ -17,15 +8,6 @@ logging.basicConfig(level=logging.INFO)
 
 
 def detect_section_number(line: str) -> Optional[Tuple[str, str, int]]:
-    """
-    Detect if line starts with section number like: 1., 1.1., 1.1.1., etc.
-    
-    Returns:
-        Tuple of (section_number, title, level) or None
-        Example: ("1.2.3", "Tổng quan", 3)
-    """
-    # Match patterns: 1., 1.1., 1.1.1., 1.2.3.4., etc.
-    # Must start at beginning of line (after optional whitespace)
     pattern = r'^\s*(\d+(?:\.\d+)*)\.\s+(.+)'
     match = re.match(pattern, line.strip())
     
@@ -40,14 +22,6 @@ def detect_section_number(line: str) -> Optional[Tuple[str, str, int]]:
 
 
 def parse_sections_from_inline_text(content: str) -> List[Dict]:
-    """
-    Parse sections from inline text (sections not on separate lines)
-    Handles cases like: "1. Title Content 1.1. Subtitle More content 2. Next..."
-    
-    Returns:
-        List of section dictionaries with code, title, content, level
-    """
-    # Find all section markers in the text
     pattern = r'(\d+(?:\.\d+)*)\.\s+'
     matches = list(re.finditer(pattern, content))
     
@@ -90,20 +64,7 @@ def parse_sections_from_inline_text(content: str) -> List[Dict]:
 
 
 def parse_document_structure(content: str) -> Tuple[Dict, List[Dict]]:
-    """
-    Parse document with hierarchical section numbering into tree + flat list
     
-    Supports both:
-    - Line-based sections (each section on separate line)
-    - Inline sections (sections in continuous text)
-    
-    Args:
-        content: Full document text
-    
-    Returns:
-        Tuple of (tree_structure, flat_documents)
-    """
-    # Try parsing as inline text first (for Word docs without line breaks)
     sections = parse_sections_from_inline_text(content)
     
     if not sections:
@@ -265,18 +226,30 @@ def create_hierarchical_points(
     Returns:
         List of point dicts ready for Qdrant upsert
     """
-    from services.vector_service import convert_to_vector
+    from services.vector_service import convert_to_vectors_batch, MODEL_NAME, EMBEDDING_DIMENSION
+    from datetime import datetime
     
     points_data = []
     
-    logging.info(f"🔢 Generating embeddings for {len(flat_documents)} hierarchical sections...")
+    # BATCH EMBEDDING GENERATION for structured documents
+    logging.info(f"🔢 Generating embeddings for {len(flat_documents)} hierarchical sections in batches...")
     
-    for idx, doc in enumerate(flat_documents):
+    # Extract all embedding texts
+    embedding_texts = [doc["embedding_text"] for doc in flat_documents]
+    
+    # Generate all embeddings in batches
+    try:
+        vectors = convert_to_vectors_batch(embedding_texts, batch_size=32, show_progress=True)
+        logging.info(f"✓ Generated {len(vectors)} embeddings for structured sections")
+    except Exception as e:
+        logging.error(f"Failed to generate embeddings: {str(e)}")
+        raise ValueError(f"Batch embedding generation failed: {str(e)}")
+    
+    # Create points with pre-generated embeddings
+    current_time = datetime.utcnow().isoformat()
+    
+    for idx, (doc, vector) in enumerate(zip(flat_documents, vectors)):
         try:
-            # Generate embedding from title + content
-            embedding_text = doc["embedding_text"]
-            vector = convert_to_vector(embedding_text).tolist()
-            
             # Prepare payload
             payload = {
                 "text": doc["content"],
@@ -291,6 +264,11 @@ def create_hierarchical_points(
                 "doc_index": idx,
                 "total_docs": len(flat_documents),
                 "content_length": len(doc["content"]),
+                # Enhanced metadata
+                "created_at": current_time,
+                "embedding_model": MODEL_NAME,
+                "embedding_dimension": EMBEDDING_DIMENSION,
+                "word_count": len(doc["content"].split())
             }
             
             # Add custom metadata
@@ -310,7 +288,7 @@ def create_hierarchical_points(
             
         except Exception as e:
             logging.error(f"Failed to process document section {doc['section']}: {str(e)}")
-            raise ValueError(f"Embedding generation failed for section {doc['section']}: {str(e)}")
+            raise ValueError(f"Point creation failed for section {doc['section']}: {str(e)}")
     
     logging.info(f"✓ Created {len(points_data)} points from hierarchical structure")
     

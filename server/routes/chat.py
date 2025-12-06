@@ -8,6 +8,10 @@ import logging
 # Cấu hình logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
+from services.config_service import config
+from services.knowledge_service import insert_from_url
+from qdrant_client import QdrantClient
+
 # Tạo một Blueprint cho chat
 chat_bp = Blueprint('chat', __name__)
 
@@ -30,9 +34,9 @@ def chat_ai():
         conversation = update_conversation(conversation, 'assistant', final_answer, "")
         session['conversation'] = conversation
         
+        # Chỉ trả về message, không trả conversation (đã lưu trong session)
         return jsonify({
-            "message": final_answer,
-            "conversation": conversation
+            "message": final_answer
         }), 200
     except Exception as e:
         logging.error(f"Chat error: {str(e)}")
@@ -43,9 +47,7 @@ def reset_context():
     session.pop('conversation', None)
     return jsonify({"message": "Conversation reset on page load."}), 200
 
-from services.config_service import config
-from services.knowledge_service import insert_from_url
-from qdrant_client import QdrantClient
+
 qdrant_client = QdrantClient(url=config['url'], api_key=config['api_key'])
 collection_name = config['collection_name']
 @chat_bp.route('/insert-from-url', methods=['POST'])

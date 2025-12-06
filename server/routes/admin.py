@@ -14,7 +14,7 @@ from services.file_service import (
     DEFAULT_CHUNK_SIZE
 )
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct
+from qdrant_client.models import Distance, VectorParams, PointStruct, PayloadSchemaType
 import logging
 import os
 import tempfile
@@ -31,8 +31,28 @@ qdrant_client = QdrantClient(
 )
 collection_name = config['collection_name']
 
-# Batch upsert configuration
-BATCH_SIZE = 50  # Upload 50 points per batch to avoid timeout
+
+def get_optimal_batch_size(total_points: int) -> int:
+    """
+    Calculate optimal batch size based on number of points
+    Cloud Qdrant can handle larger batches efficiently
+    
+    Args:
+        total_points: Total number of points to upload
+    
+    Returns:
+        Optimal batch size
+    """
+    if total_points <= 50:
+        return total_points  # Single batch for small uploads
+    elif total_points <= 200:
+        return 100  # 2 batches for medium uploads
+    else:
+        return 150  # Larger batches for big files
+
+
+# Batch upsert configuration (dynamic - will be calculated per upload)
+BATCH_SIZE = 50  # Default, will be overridden by get_optimal_batch_size()
 
 @admin_bp.route('/collections', methods=['GET'])
 def list_collections():
@@ -435,6 +455,49 @@ def upload_file():
                     )
                 )
                 logging.info(f"✓ Created collection '{target_collection}' with vector_size={vector_size}")
+                
+                # ===== CREATE PAYLOAD INDEXES FOR OPTIMIZED QUERIES =====
+                logging.info(f"🔍 Creating payload indexes for optimized filtering...")
+                
+                try:
+                    # Index: file_id (KEYWORD - exact match for filtering by document)
+                    qdrant_client.create_payload_index(
+                        collection_name=target_collection,
+                        field_name="file_id",
+                        field_schema=PayloadSchemaType.KEYWORD
+                    )
+                    logging.info(f"  ✓ Created index: file_id (KEYWORD)")
+                    
+                    # Index: filename (KEYWORD - exact match for filtering by filename)
+                    qdrant_client.create_payload_index(
+                        collection_name=target_collection,
+                        field_name="filename",
+                        field_schema=PayloadSchemaType.KEYWORD
+                    )
+                    logging.info(f"  ✓ Created index: filename (KEYWORD)")
+                    
+                    # Index: created_at (DATETIME - for time-based filtering)
+                    qdrant_client.create_payload_index(
+                        collection_name=target_collection,
+                        field_name="created_at",
+                        field_schema=PayloadSchemaType.DATETIME
+                    )
+                    logging.info(f"  ✓ Created index: created_at (DATETIME)")
+                    
+                    # Index: embedding_model (KEYWORD - track which model was used)
+                    qdrant_client.create_payload_index(
+                        collection_name=target_collection,
+                        field_name="embedding_model",
+                        field_schema=PayloadSchemaType.KEYWORD
+                    )
+                    logging.info(f"  ✓ Created index: embedding_model (KEYWORD)")
+                    
+                    logging.info(f"✅ All payload indexes created successfully")
+                    
+                except Exception as idx_error:
+                    # Non-fatal error - collection still works without indexes, just slower
+                    logging.warning(f"⚠️ Failed to create some payload indexes: {str(idx_error)}")
+                    logging.warning(f"⚠️ Collection will work but queries may be slower")
         
         except Exception as e:
             logging.error(f"Failed to create collection: {str(e)}")
@@ -445,14 +508,17 @@ def upload_file():
         
         # ===== 7. BATCH UPSERT TO QDRANT =====
         total_points = len(points_data)
-        num_batches = (total_points + BATCH_SIZE - 1) // BATCH_SIZE  # Ceiling division
         
-        logging.info(f"📤 Upserting {total_points} points in {num_batches} batch(es) (batch_size={BATCH_SIZE})")
+        # Calculate optimal batch size dynamically
+        batch_size = get_optimal_batch_size(total_points)
+        num_batches = (total_points + batch_size - 1) // batch_size  # Ceiling division
+        
+        logging.info(f"📤 Upserting {total_points} points in {num_batches} batch(es) (batch_size={batch_size})")
         
         try:
             for batch_idx in range(num_batches):
-                start_idx = batch_idx * BATCH_SIZE
-                end_idx = min(start_idx + BATCH_SIZE, total_points)
+                start_idx = batch_idx * batch_size
+                end_idx = min(start_idx + batch_size, total_points)
                 
                 batch_data = points_data[start_idx:end_idx]
                 
@@ -507,7 +573,7 @@ def upload_file():
             "upsert_stats": {
                 "total_points": total_points,
                 "batches": num_batches,
-                "batch_size": BATCH_SIZE
+                "batch_size": batch_size  # Use dynamic batch_size
             }
         }
         
