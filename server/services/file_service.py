@@ -49,12 +49,7 @@ def read_txt_file(file_path: str) -> str:
 
 
 def read_docx_file(file_path: str) -> str:
-    """
-    Read content from DOCX file - READS ALL CONTENT (paragraphs + tables)
-    
-    ENHANCED: Now reads in document order using element.element to detect
-    both CT_P (paragraphs) and CT_Tbl (tables) and extract them in sequence.
-    """
+   
     try:
         doc = Document(file_path)
         content_parts = []
