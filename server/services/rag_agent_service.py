@@ -1,5 +1,5 @@
 from qdrant_client import QdrantClient
-from qdrant_client.models import VectorParams, Distance
+from qdrant_client.models import VectorParams, Distance, SearchParams
 from langchain.agents import Tool, initialize_agent, AgentType
 from services.vector_service import convert_to_vector
 from services.config_service import config
@@ -18,6 +18,7 @@ class RAGAgent:
             self.qdrant_client.create_collection(
                 collection_name=self.collection_name,
                 vectors_config=VectorParams(size=512, distance=Distance.COSINE),
+                hnsw_config={"m": 16, "ef_construction": 128}
             )
         # Kiểm tra collection
         if not self.qdrant_client.collection_exists(self.collection_name):
@@ -52,8 +53,8 @@ class RAGAgent:
         results = self.qdrant_client.search(
             collection_name=self.collection_name,
             query_vector=query_vector,
-            limit=10,
-            score_threshold=0.5
+            limit=8,
+            search_params=SearchParams(hnsw_ef=128) # tăng độ chính xác khi tìm kiếm
         )
         res_final = "\n".join([
             f"{doc.payload.get('title', 'N/A')}: {doc.payload.get('content', 'N/A')}"
