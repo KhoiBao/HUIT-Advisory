@@ -33,8 +33,29 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   }
 
   ngOnInit() {
-    this.resetConversation();
+    // Khôi phục messages từ localStorage nếu có
+    const saved = localStorage.getItem('chatHistory');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        this.messages = parsed.map((msg: any) => ({
+          role: msg.className === 'outgoing' ? 'user' : 'assistant',
+          content: msg.content,
+          htmlContent: msg.className === 'incoming' ? this.sanitizer.bypassSecurityTrustHtml(msg.content.replace(/\n/g, '<br>')) : undefined,
+          timestamp: new Date()
+        }));
+      } catch {
+        this.initWelcomeMessage();
+      }
+    } else {
+      this.initWelcomeMessage();
+    }
+  }
+
+  private initWelcomeMessage() {
+    this.messages = [];
     this.addWelcomeMessage();
+    this.saveMessages();
   }
 
   ngAfterViewChecked() {
@@ -81,6 +102,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
       content: userMessage,
       timestamp: new Date()
     });
+    this.saveMessages();
     this.shouldScroll = true;
 
     this.isLoading = true;
@@ -110,6 +132,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
         htmlContent: this.sanitizer.bypassSecurityTrustHtml(htmlContent),
         timestamp: new Date()
       });
+      this.saveMessages();
       this.shouldScroll = true;
 
     } catch (error) {
@@ -119,6 +142,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
         content: 'Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau. 😔',
         timestamp: new Date()
       });
+      this.saveMessages();
       this.shouldScroll = true;
     } finally {
       this.isLoading = false;
@@ -135,7 +159,16 @@ Hãy đặt câu hỏi của bạn! 😊`;
   clearChat() {
     this.messages = [];
     this.resetConversation();
+    localStorage.removeItem('chatHistory');
     this.addWelcomeMessage();
+  }
+  private saveMessages() {
+    // Lưu messages vào localStorage theo format giống ChatbotComponent
+    const toSave = this.messages.map(msg => ({
+      className: msg.role === 'user' ? 'outgoing' : 'incoming',
+      content: msg.content
+    }));
+    localStorage.setItem('chatHistory', JSON.stringify(toSave));
   }
 
   private extractMarkdown(text: string): string {

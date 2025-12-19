@@ -44,11 +44,30 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    this.resetConversation();
-    this.chatHistory.push({
+    // Khôi phục chatHistory từ localStorage nếu có
+    const savedHistory = localStorage.getItem('chatHistory');
+    if (savedHistory) {
+      try {
+        const parsed = JSON.parse(savedHistory);
+        // Phục hồi lại SafeHtml cho content
+        this.chatHistory = parsed.map((msg: any) => ({
+          className: msg.className,
+          content: this.sanitizer.bypassSecurityTrustHtml(msg.content)
+        }));
+      } catch {
+        this.initWelcomeMessage();
+      }
+    } else {
+      this.initWelcomeMessage();
+    }
+  }
+
+  private initWelcomeMessage(): void {
+    this.chatHistory = [{
       className: 'incoming',
       content: this.sanitizer.bypassSecurityTrustHtml("Xin chào! Tôi là chatbot hỗ trợ của Khoa Công nghệ Thông tin - Đại học Công Thương TP.HCM. 👋\nHãy đặt câu hỏi của bạn! 😊")
-    });
+    }];
+    this.saveChatHistory();
   }
 
   ngAfterViewInit(): void {
@@ -67,6 +86,9 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
     } catch (error) {
       console.error('Error resetting conversation:', error);
     }
+    // Xóa chatHistory khỏi localStorage và khởi tạo lại tin nhắn chào
+    localStorage.removeItem('chatHistory');
+    this.initWelcomeMessage();
   }
 
   toggleChatbot(): void {
@@ -110,6 +132,7 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
       className: 'outgoing',
       content: this.sanitizer.bypassSecurityTrustHtml(message)
     });
+    this.saveChatHistory();
 
     this.userMessage = '';
 
@@ -149,6 +172,7 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
         className: 'incoming',
         content: this.sanitizer.bypassSecurityTrustHtml(processedContent)
       });
+      this.saveChatHistory();
 
       this.scrollToBottom();
 
@@ -166,11 +190,20 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
         className: 'incoming',
         content: this.sanitizer.bypassSecurityTrustHtml(`<div class="error">${errorMessage}</div>`)
       });
+      this.saveChatHistory();
 
       this.scrollToBottom();
     } finally {
       this.isLoading = false;
     }
+  }
+  private saveChatHistory(): void {
+    // Lưu chatHistory vào localStorage (chỉ lưu content dạng string)
+    const toSave = this.chatHistory.map(msg => ({
+      className: msg.className,
+      content: typeof msg.content === 'string' ? msg.content : (msg.content as any)['changingThisBreaksApplicationSecurity'] || ''
+    }));
+    localStorage.setItem('chatHistory', JSON.stringify(toSave));
   }
 
   private extractMarkdown(text: string): string {
