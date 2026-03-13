@@ -253,6 +253,7 @@ def create_hierarchical_points(
             # Prepare payload
             payload = {
                 "text": doc["content"],
+                "content": doc["content"],
                 "title": doc["title"],
                 "section": doc["section"],
                 "parent_section": doc["parent"],

@@ -333,6 +333,7 @@ def process_file_for_qdrant(
                 "vector": vector,
                 "payload": {
                     "text": content,  # FULL TEXT
+                    "content": content,
                     "filename": filename,
                     "file_id": file_id,
                     "file_type": file_extension,
@@ -438,6 +439,7 @@ def process_file_for_qdrant(
                     # Prepare payload with comprehensive metadata
                     payload = {
                         "text": chunk,
+                        "content": chunk,
                         "filename": filename,
                         "file_id": file_id,
                         "file_type": file_extension,

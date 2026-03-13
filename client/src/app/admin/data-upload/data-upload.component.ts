@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 
 @Component({
+  standalone: false,
   selector: 'app-data-upload',
   templateUrl: './data-upload.component.html',
   styleUrls: ['./data-upload.component.scss']
@@ -41,7 +42,7 @@ export class DataUploadComponent implements OnInit {
 
   constructor(private fb: FormBuilder) {
     this.fileForm = this.fb.group({
-      title: ['', Validators.required], // Required now
+      title: [''],
       tags: [''],
       collection: ['FIT-HUIT-Collection'],
       chunk_size: [500, [Validators.min(100), Validators.max(5000)]],
@@ -141,7 +142,6 @@ export class DataUploadComponent implements OnInit {
       const formValues = this.fileForm.value;
       if (formValues.title) formData.append('title', formValues.title);
       if (formValues.tags) formData.append('tags', formValues.tags);
-      if (formValues.collection) formData.append('collection', formValues.collection);
       if (formValues.chunk_size) formData.append('chunk_size', formValues.chunk_size);
       if (formValues.parsing_mode) formData.append('parsing_mode', formValues.parsing_mode);
 
@@ -156,14 +156,27 @@ export class DataUploadComponent implements OnInit {
         throw new Error(result.error || 'Upload failed');
       }
 
+      const createdUnits = result?.processing_stats?.num_chunks
+        ?? result?.processing_stats?.num_points
+        ?? result?.upsert_stats?.total_points
+        ?? 0;
+
+      const unitLabel = result?.processing_stats?.num_points === 1 ? 'point' : 'points';
+
       this.showMessage(
-        `Success! ${result.chunks_created} chunks created from ${result.filename}`,
+        `Success! Created ${createdUnits} ${unitLabel} from ${result.filename}`,
         'success'
       );
       
       // Reset form
       this.selectedFile = null;
-      this.fileForm.reset({ chunk_size: 500, parsing_mode: 'chunk' });
+      this.fileForm.reset({
+        title: '',
+        tags: '',
+        collection: this.collections[0] || 'FIT-HUIT-Collection',
+        chunk_size: 500,
+        parsing_mode: 'chunk'
+      });
       
       // Reset file input
       const fileInput = document.getElementById('file') as HTMLInputElement;
@@ -187,10 +200,14 @@ export class DataUploadComponent implements OnInit {
     this.showMessage('Uploading data from URL...', 'info');
 
     try {
-      const response = await fetch(`${this.apiUrl}/data/insert-url`, {
+      const response = await fetch(`${this.apiUrl}/insert-url`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.urlForm)
+        body: JSON.stringify({
+          url: this.urlForm.url,
+          title: this.urlForm.title,
+          query_selector: this.urlForm.query_selector
+        })
       });
 
       const result = await response.json();
@@ -200,7 +217,12 @@ export class DataUploadComponent implements OnInit {
       }
 
       this.showMessage(result.message || 'Data uploaded successfully!', 'success');
-      this.urlForm = { url: '', title: '', query_selector: '.content', collection: '' };
+      this.urlForm = {
+        url: '',
+        title: '',
+        query_selector: '.content',
+        collection: this.collections[0] || 'FIT-HUIT-Collection'
+      };
     } catch (error: any) {
       console.error('Upload error:', error);
       this.showMessage(error.message || 'Upload failed. Please try again.', 'error');
@@ -219,10 +241,12 @@ export class DataUploadComponent implements OnInit {
     this.showMessage('Starting sitemap crawl...', 'info');
 
     try {
-      const response = await fetch(`${this.apiUrl}/data/crawl-sitemap`, {
+      const response = await fetch(`${this.apiUrl}/crawl-sitemap`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.sitemapForm)
+        body: JSON.stringify({
+          sitemap_url: this.sitemapForm.sitemap_url
+        })
       });
 
       const result = await response.json();
@@ -232,7 +256,10 @@ export class DataUploadComponent implements OnInit {
       }
 
       this.showMessage(result.message || 'Sitemap crawl started successfully!', 'success');
-      this.sitemapForm = { sitemap_url: '', collection: '' };
+      this.sitemapForm = {
+        sitemap_url: '',
+        collection: this.collections[0] || 'FIT-HUIT-Collection'
+      };
     } catch (error: any) {
       console.error('Crawl error:', error);
       this.showMessage(error.message || 'Crawl failed. Please try again.', 'error');
@@ -251,10 +278,12 @@ export class DataUploadComponent implements OnInit {
     this.showMessage('Crawling product data...', 'info');
 
     try {
-      const response = await fetch(`${this.apiUrl}/data/crawl-product`, {
+      const response = await fetch(`${this.apiUrl}/crawl-product`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.productForm)
+        body: JSON.stringify({
+          product_url: this.productForm.product_url
+        })
       });
 
       const result = await response.json();
@@ -264,7 +293,10 @@ export class DataUploadComponent implements OnInit {
       }
 
       this.showMessage(result.message || 'Product data crawled successfully!', 'success');
-      this.productForm = { product_url: '', collection: '' };
+      this.productForm = {
+        product_url: '',
+        collection: this.collections[0] || 'FIT-HUIT-Collection'
+      };
     } catch (error: any) {
       console.error('Crawl error:', error);
       this.showMessage(error.message || 'Crawl failed. Please try again.', 'error');

@@ -11,6 +11,7 @@ interface Message {
 }
 
 @Component({
+  standalone: false,
   selector: 'app-chat',
   templateUrl: './chat.component.html',
   styleUrls: ['./chat.component.scss']

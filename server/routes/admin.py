@@ -18,6 +18,8 @@ from qdrant_client.models import Distance, VectorParams, PointStruct, PayloadSch
 import logging
 import os
 import tempfile
+import re
+import time
 
 logging.basicConfig(level=logging.INFO)
 
@@ -30,7 +32,7 @@ qdrant_client = QdrantClient(
     timeout=120  # 120 seconds timeout for large batches
 )
 collection_name = config['collection_name']
-
+logging.info(f"Initialized Qdrant client with collection: {collection_name}")
 
 def get_optimal_batch_size(total_points: int) -> int:
     """
@@ -54,6 +56,172 @@ def get_optimal_batch_size(total_points: int) -> int:
 # Batch upsert configuration (dynamic - will be calculated per upload)
 BATCH_SIZE = 50  # Default, will be overridden by get_optimal_batch_size()
 
+
+def _error_response(message: str, status_code: int = 400):
+    return jsonify({
+        "success": False,
+        "error": message
+    }), status_code
+
+
+def _to_int(value, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_float(value, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _to_bool(value, default: bool = False) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    if value is None:
+        return default
+    return bool(value)
+
+
+def _ensure_collection_exists(target_collection: str, points_data: list):
+    """Ensure the target collection exists before upsert."""
+    collections = qdrant_client.get_collections()
+    collection_exists = any(c.name == target_collection for c in collections.collections)
+
+    if collection_exists:
+        return
+
+    logging.info(f"📦 Collection '{target_collection}' not found, creating...")
+    vector_size = len(points_data[0]['vector'])
+
+    qdrant_client.create_collection(
+        collection_name=target_collection,
+        vectors_config=VectorParams(
+            size=vector_size,
+            distance=Distance.COSINE
+        )
+    )
+    logging.info(f"✓ Created collection '{target_collection}' with vector_size={vector_size}")
+
+    # Non-fatal: endpoint still works without payload indexes.
+    try:
+        qdrant_client.create_payload_index(
+            collection_name=target_collection,
+            field_name="file_id",
+            field_schema=PayloadSchemaType.KEYWORD
+        )
+        qdrant_client.create_payload_index(
+            collection_name=target_collection,
+            field_name="filename",
+            field_schema=PayloadSchemaType.KEYWORD
+        )
+        qdrant_client.create_payload_index(
+            collection_name=target_collection,
+            field_name="created_at",
+            field_schema=PayloadSchemaType.DATETIME
+        )
+        qdrant_client.create_payload_index(
+            collection_name=target_collection,
+            field_name="embedding_model",
+            field_schema=PayloadSchemaType.KEYWORD
+        )
+        logging.info("✅ Payload indexes created")
+    except Exception as idx_error:
+        logging.warning(f"⚠️ Payload index creation failed: {str(idx_error)}")
+
+
+def _upsert_points_in_batches(target_collection: str, points_data: list, batch_size: int):
+    """Upsert points in batches with retry and exponential backoff."""
+    total_points = len(points_data)
+    num_batches = (total_points + batch_size - 1) // batch_size
+    logging.info(f"📤 Upserting {total_points} points in {num_batches} batch(es) (batch_size={batch_size})")
+
+    for batch_idx in range(num_batches):
+        start_idx = batch_idx * batch_size
+        end_idx = min(start_idx + batch_size, total_points)
+        batch_data = points_data[start_idx:end_idx]
+
+        points = [
+            PointStruct(
+                id=point['id'],
+                vector=point['vector'],
+                payload=point['payload']
+            )
+            for point in batch_data
+        ]
+
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                qdrant_client.upsert(
+                    collection_name=target_collection,
+                    points=points,
+                    wait=True
+                )
+                logging.info(f"  ✓ Batch {batch_idx + 1}/{num_batches}: uploaded {len(points)} points")
+                break
+            except Exception as retry_error:
+                if attempt < max_retries - 1:
+                    logging.warning(f"  ⚠️ Retry {attempt + 1}/{max_retries} for batch {batch_idx + 1}: {str(retry_error)}")
+                    time.sleep(2 ** attempt)
+                else:
+                    raise
+
+    return total_points, num_batches
+
+
+def _extract_payload_text(payload: dict) -> str:
+    """Read content from both legacy and current payload schemas."""
+    if not isinstance(payload, dict):
+        return ""
+    return payload.get("text") or payload.get("content") or payload.get("body") or ""
+
+
+def _tokenize(text: str):
+    return set(re.findall(r"\w+", (text or "").lower(), flags=re.UNICODE))
+
+
+def _keyword_overlap_score(query: str, text: str) -> float:
+    query_terms = _tokenize(query)
+    text_terms = _tokenize(text)
+    if not query_terms or not text_terms:
+        return 0.0
+    return len(query_terms.intersection(text_terms)) / max(1, len(query_terms))
+
+
+def _to_debug_item(hit, normalized_query: str, min_dense_score: float) -> dict:
+    payload = hit.payload or {}
+    text = _extract_payload_text(payload)
+    dense_score = float(getattr(hit, "score", 0.0) or 0.0)
+    lexical_score = _keyword_overlap_score(normalized_query, text)
+    final_score = (0.75 * dense_score) + (0.25 * lexical_score)
+    passed_threshold = dense_score >= min_dense_score
+
+    preview = text.replace("\n", " ").strip()
+    preview = preview[:500] + ("..." if len(preview) > 500 else "")
+
+    return {
+        "id": str(hit.id),
+        "score": round(final_score, 6),
+        "dense_score": round(dense_score, 6),
+        "lexical_score": round(lexical_score, 6),
+        "final_score": round(final_score, 6),
+        "passed_dense_threshold": passed_threshold,
+        "payload": payload,
+        "debug": {
+            "title": payload.get("title") or payload.get("filename") or "N/A",
+            "source": payload.get("filename") or payload.get("url") or "unknown",
+            "section": payload.get("section") or payload.get("path") or "",
+            "preview": preview,
+            "text_length": len(text)
+        }
+    }
+
 @admin_bp.route('/collections', methods=['GET'])
 def list_collections():
     """List all collections in Qdrant"""
@@ -73,7 +241,7 @@ def collection_info(collection_name):
         info = qdrant_client.get_collection(collection_name)
         return jsonify({
             "name": collection_name,
-            "vectors_count": info.vectors_count,
+            "vectors_count": getattr(info, 'vectors_count', info.points_count),
             "points_count": info.points_count,
             "status": info.status
         }), 200
@@ -102,13 +270,17 @@ def create_collection():
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/insert-url', methods=['POST'])
+@admin_bp.route('/insert-url', methods=['POST'])
 def insert_url():
     """Insert data from a URL into Qdrant"""
-    data = request.get_json()
+    data = request.get_json() or {}
     url = data.get('url')
     title = data.get('title', '')
     query_selector = data.get('query_selector', '.content')
-    target_collection = data.get('collection', collection_name)
+    target_collection = collection_name
+
+    if data.get('collection') not in (None, '', collection_name):
+        logging.warning("Ignoring request collection override; using configured collection")
     
     if not url:
         return jsonify({"error": "URL is required"}), 400
@@ -128,11 +300,15 @@ def insert_url():
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/crawl-sitemap', methods=['POST'])
+@admin_bp.route('/crawl-sitemap', methods=['POST'])
 def crawl_sitemap():
     """Crawl and insert data from sitemap"""
-    data = request.get_json()
+    data = request.get_json() or {}
     sitemap_url = data.get('sitemap_url')
-    target_collection = data.get('collection', collection_name)
+    target_collection = collection_name
+
+    if data.get('collection') not in (None, '', collection_name):
+        logging.warning("Ignoring request collection override; using configured collection")
     
     if not sitemap_url:
         return jsonify({"error": "Sitemap URL is required"}), 400
@@ -150,11 +326,15 @@ def crawl_sitemap():
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/crawl-product', methods=['POST'])
+@admin_bp.route('/crawl-product', methods=['POST'])
 def crawl_product():
     """Crawl and insert data from a product URL"""
-    data = request.get_json()
+    data = request.get_json() or {}
     product_url = data.get('product_url')
-    target_collection = data.get('collection', collection_name)
+    target_collection = collection_name
+
+    if data.get('collection') not in (None, '', collection_name):
+        logging.warning("Ignoring request collection override; using configured collection")
     
     if not product_url:
         return jsonify({"error": "Product URL is required"}), 400
@@ -171,47 +351,80 @@ def crawl_product():
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/search', methods=['POST'])
+@admin_bp.route('/search', methods=['POST'])
 def search_data():
     """Search data in Qdrant collection"""
-    data = request.get_json()
-    query = data.get('query')
-    limit = data.get('limit', 10)
-    target_collection = data.get('collection', collection_name)
-    
+    data = request.get_json() or {}
+    query = (data.get('query') or '').strip()
+    limit = _to_int(data.get('limit', 10), 10)
+    limit = max(1, min(limit, 100))
+    raw_limit = _to_int(data.get('raw_limit', max(20, limit)), max(20, limit))
+    raw_limit = max(limit, min(raw_limit, 200))
+    min_dense_score = _to_float(data.get('min_dense_score', 0.15), 0.15)
+    debug_mode = _to_bool(data.get('debug', False), False)
+    target_collection = collection_name
+    if data.get('collection') not in (None, '', collection_name):
+        logging.warning("Ignoring request collection override; using configured collection")
+    logging.info(f"🔍 Search request: query='{query}', limit={limit}, raw_limit={raw_limit}, min_dense_score={min_dense_score}, collection='{target_collection}', debug={debug_mode}")
     if not query:
         return jsonify({"error": "Query is required"}), 400
     
     try:
         from services.vector_service import convert_to_vector
-        query_vector = convert_to_vector(query)
-        
-        results = qdrant_client.search(
+        normalized_query = query.lower().strip()
+        query_vector = convert_to_vector(normalized_query)
+
+        search_response = qdrant_client.query_points(
             collection_name=target_collection,
-            query_vector=query_vector,
-            limit=limit
+            query=query_vector.tolist(),
+            limit=raw_limit
         )
-        
-        formatted_results = [
-            {
-                "id": str(r.id),
-                "score": r.score,
-                "payload": r.payload
+        results = search_response.points if hasattr(search_response, "points") else search_response
+
+        debug_items = [_to_debug_item(r, normalized_query, min_dense_score) for r in results]
+
+        filtered_items = [item for item in debug_items if item["passed_dense_threshold"]]
+        filtered_items.sort(key=lambda item: item["final_score"], reverse=True)
+        top_items = filtered_items[:limit]
+        logging.info(f"Search query: '{query}' | raw hits: {len(results)} | after dense threshold: {len(filtered_items)} | returned: {len(top_items)}")
+        response = {
+            "results": top_items,
+            "count": len(top_items)
+        }
+
+        if debug_mode:
+            response["debug"] = {
+                "query": query,
+                "normalized_query": normalized_query,
+                "parameters": {
+                    "collection": target_collection,
+                    "raw_limit": raw_limit,
+                    "rerank_limit": limit,
+                    "min_dense_score": min_dense_score,
+                    "rank_formula": "0.75 * dense + 0.25 * lexical"
+                },
+                "counts": {
+                    "raw_hits": len(debug_items),
+                    "after_dense_threshold": len(filtered_items),
+                    "returned": len(top_items)
+                },
+                "raw_hits": debug_items,
+                "dropped_hits": [item for item in debug_items if not item["passed_dense_threshold"]]
             }
-            for r in results
-        ]
-        
-        return jsonify({
-            "results": formatted_results,
-            "count": len(formatted_results)
-        }), 200
+
+        return jsonify(response), 200
     except Exception as e:
         logging.error(f"Error searching data: {str(e)}")
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/delete/<point_id>', methods=['DELETE'])
+@admin_bp.route('/delete/<point_id>', methods=['DELETE'])
 def delete_point(point_id):
     """Delete a specific point from collection"""
-    target_collection = request.args.get('collection', collection_name)
+    target_collection = collection_name
+    requested_collection = request.args.get('collection')
+    if requested_collection not in (None, '', collection_name):
+        logging.warning("Ignoring query collection override; using configured collection")
     
     try:
         qdrant_client.delete(
@@ -227,9 +440,13 @@ def delete_point(point_id):
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/clear', methods=['DELETE'])
+@admin_bp.route('/clear', methods=['DELETE'])
 def clear_collection():
     """Clear all data from collection"""
-    target_collection = request.args.get('collection', collection_name)
+    target_collection = collection_name
+    requested_collection = request.args.get('collection')
+    if requested_collection not in (None, '', collection_name):
+        logging.warning("Ignoring query collection override; using configured collection")
     
     try:
         # Delete and recreate collection
@@ -246,6 +463,7 @@ def clear_collection():
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/stats', methods=['GET'])
+@admin_bp.route('/statistics', methods=['GET'])
 def get_stats():
     """Get statistics about Qdrant data"""
     try:
@@ -265,7 +483,7 @@ def get_stats():
         return jsonify({
             "collection": collection_name,
             "points_count": info.points_count,
-            "vectors_count": info.vectors_count,
+            "vectors_count": getattr(info, 'vectors_count', info.points_count),
             "status": info.status,
             "config": {
                 "vector_size": vector_size,
@@ -277,13 +495,14 @@ def get_stats():
         return jsonify({"error": str(e)}), 500
 
 @admin_bp.route('/data/upload-file', methods=['POST'])
+@admin_bp.route('/upload-file', methods=['POST'])
 def upload_file():
     """
     
     Request (multipart/form-data):
         - file: File object (REQUIRED)
         - title: Optional title (default: filename)
-        - collection: Optional collection name (default: from config)
+        - collection: Ignored (collection is fixed by server config)
         - tags: Optional tags (comma-separated)
         - chunk_size: Optional chunk size 100-5000 (default: 500)
     
@@ -319,68 +538,54 @@ def upload_file():
         
         # ===== 1. VALIDATE REQUEST =====
         if 'file' not in request.files:
-            return jsonify({
-                "success": False,
-                "error": "No file provided in request"
-            }), 400
+            return _error_response("No file provided in request", 400)
         
         file = request.files['file']
         
         if not file or file.filename == '':
-            return jsonify({
-                "success": False,
-                "error": "No file selected"
-            }), 400
+            return _error_response("No file selected", 400)
         
         # Secure filename
         filename = secure_filename(file.filename)
         if not filename:
-            return jsonify({
-                "success": False,
-                "error": "Invalid filename"
-            }), 400
+            return _error_response("Invalid filename", 400)
         
         # Validate file extension
         file_extension = os.path.splitext(filename)[1].lower()
         if not is_allowed_file(filename):
-            return jsonify({
-                "success": False,
-                "error": f"File type '{file_extension}' not allowed. Supported: {', '.join(ALLOWED_EXTENSIONS)}"
-            }), 400
+            return _error_response(
+                f"File type '{file_extension}' not allowed. Supported: {', '.join(ALLOWED_EXTENSIONS)}",
+                400
+            )
         
         # Validate file size
         if not validate_file_size(file):
-            return jsonify({
-                "success": False,
-                "error": "File too large. Maximum size: 10MB"
-            }), 400
+            return _error_response("File too large. Maximum size: 10MB", 400)
         
         # ===== 2. GET AND VALIDATE PARAMETERS =====
         title = request.form.get('title', '').strip()
-        target_collection = request.form.get('collection', collection_name).strip()
+        target_collection = collection_name
         tags = request.form.get('tags', '').strip()
         parsing_mode = request.form.get('parsing_mode', 'chunk').strip()  # 'chunk', 'structured', or 'full'
+
+        requested_collection = request.form.get('collection', '').strip()
+        if requested_collection and requested_collection != collection_name:
+            logging.warning("Ignoring form collection override; using configured collection")
         
         # Validate parsing_mode
         if parsing_mode not in ['chunk', 'structured', 'full']:
-            return jsonify({
-                "success": False,
-                "error": "parsing_mode must be 'chunk', 'structured', or 'full'"
-            }), 400
-        
+            return _error_response("parsing_mode must be 'chunk', 'structured', or 'full'", 400)
+
         # Validate and parse chunk_size (only used in chunk mode)
         try:
             chunk_size = int(request.form.get('chunk_size', DEFAULT_CHUNK_SIZE))
             if chunk_size < MIN_CHUNK_SIZE or chunk_size > MAX_CHUNK_SIZE:
-                return jsonify({
-                    "success": False,
-                    "error": f"chunk_size must be between {MIN_CHUNK_SIZE} and {MAX_CHUNK_SIZE}"
-                }), 400
+                return _error_response(
+                    f"chunk_size must be between {MIN_CHUNK_SIZE} and {MAX_CHUNK_SIZE}",
+                    400
+                )
         except ValueError:
-            return jsonify({
-                "success": False,
-                "error": "chunk_size must be a valid integer"
-            }), 400
+            return _error_response("chunk_size must be a valid integer", 400)
         
         logging.info(f"✓ Validated: {filename} ({file_extension}), mode={parsing_mode}, chunk_size={chunk_size}, collection={target_collection}")
         
@@ -428,135 +633,28 @@ def upload_file():
             }), 400
         
         if not points_data:
-            return jsonify({
-                "success": False,
-                "error": "No data extracted from file"
-            }), 400
+            return _error_response("No data extracted from file", 400)
         
         logging.info(f"✓ File processed: {len(points_data)} points ready")
         
         # ===== 6. ENSURE COLLECTION EXISTS =====
         try:
-            # Check if collection exists
-            collections = qdrant_client.get_collections()
-            collection_exists = any(c.name == target_collection for c in collections.collections)
-            
-            if not collection_exists:
-                logging.info(f"📦 Collection '{target_collection}' not found, creating...")
-                
-                # Get vector size from first point
-                vector_size = len(points_data[0]['vector'])
-                
-                qdrant_client.create_collection(
-                    collection_name=target_collection,
-                    vectors_config=VectorParams(
-                        size=vector_size,
-                        distance=Distance.COSINE
-                    )
-                )
-                logging.info(f"✓ Created collection '{target_collection}' with vector_size={vector_size}")
-                
-                # ===== CREATE PAYLOAD INDEXES FOR OPTIMIZED QUERIES =====
-                logging.info(f"🔍 Creating payload indexes for optimized filtering...")
-                
-                try:
-                    # Index: file_id (KEYWORD - exact match for filtering by document)
-                    qdrant_client.create_payload_index(
-                        collection_name=target_collection,
-                        field_name="file_id",
-                        field_schema=PayloadSchemaType.KEYWORD
-                    )
-                    logging.info(f"  ✓ Created index: file_id (KEYWORD)")
-                    
-                    # Index: filename (KEYWORD - exact match for filtering by filename)
-                    qdrant_client.create_payload_index(
-                        collection_name=target_collection,
-                        field_name="filename",
-                        field_schema=PayloadSchemaType.KEYWORD
-                    )
-                    logging.info(f"  ✓ Created index: filename (KEYWORD)")
-                    
-                    # Index: created_at (DATETIME - for time-based filtering)
-                    qdrant_client.create_payload_index(
-                        collection_name=target_collection,
-                        field_name="created_at",
-                        field_schema=PayloadSchemaType.DATETIME
-                    )
-                    logging.info(f"  ✓ Created index: created_at (DATETIME)")
-                    
-                    # Index: embedding_model (KEYWORD - track which model was used)
-                    qdrant_client.create_payload_index(
-                        collection_name=target_collection,
-                        field_name="embedding_model",
-                        field_schema=PayloadSchemaType.KEYWORD
-                    )
-                    logging.info(f"  ✓ Created index: embedding_model (KEYWORD)")
-                    
-                    logging.info(f"✅ All payload indexes created successfully")
-                    
-                except Exception as idx_error:
-                    # Non-fatal error - collection still works without indexes, just slower
-                    logging.warning(f"⚠️ Failed to create some payload indexes: {str(idx_error)}")
-                    logging.warning(f"⚠️ Collection will work but queries may be slower")
-        
-        except Exception as e:
-            logging.error(f"Failed to create collection: {str(e)}")
-            return jsonify({
-                "success": False,
-                "error": f"Failed to create collection '{target_collection}': {str(e)}"
-            }), 500
+            _ensure_collection_exists(target_collection, points_data)
+        except Exception:
+            logging.exception("Failed to ensure target collection exists")
+            return _error_response("Failed to prepare collection for upload", 500)
         
         # ===== 7. BATCH UPSERT TO QDRANT =====
         total_points = len(points_data)
-        
+
         # Calculate optimal batch size dynamically
         batch_size = get_optimal_batch_size(total_points)
-        num_batches = (total_points + batch_size - 1) // batch_size  # Ceiling division
-        
-        logging.info(f"📤 Upserting {total_points} points in {num_batches} batch(es) (batch_size={batch_size})")
-        
+
         try:
-            for batch_idx in range(num_batches):
-                start_idx = batch_idx * batch_size
-                end_idx = min(start_idx + batch_size, total_points)
-                
-                batch_data = points_data[start_idx:end_idx]
-                
-                # Convert to PointStruct
-                points = [
-                    PointStruct(
-                        id=point['id'],
-                        vector=point['vector'],
-                        payload=point['payload']
-                    )
-                    for point in batch_data
-                ]
-                
-                # Upsert batch with retry logic
-                max_retries = 3
-                for attempt in range(max_retries):
-                    try:
-                        qdrant_client.upsert(
-                            collection_name=target_collection,
-                            points=points,
-                            wait=True  # Wait for operation to complete
-                        )
-                        logging.info(f"  ✓ Batch {batch_idx + 1}/{num_batches}: uploaded {len(points)} points")
-                        break  # Success, exit retry loop
-                    except Exception as retry_error:
-                        if attempt < max_retries - 1:
-                            logging.warning(f"  ⚠️ Retry {attempt + 1}/{max_retries} for batch {batch_idx + 1}: {str(retry_error)}")
-                            import time
-                            time.sleep(2 ** attempt)  # Exponential backoff: 1s, 2s, 4s
-                        else:
-                            raise  # Final attempt failed, propagate error
-        
-        except Exception as e:
-            logging.error(f"Failed to upsert to Qdrant: {str(e)}")
-            return jsonify({
-                "success": False,
-                "error": f"Failed to insert data into Qdrant: {str(e)}"
-            }), 500
+            _, num_batches = _upsert_points_in_batches(target_collection, points_data, batch_size)
+        except Exception:
+            logging.exception("Failed to upsert points to Qdrant")
+            return _error_response("Failed to insert data into Qdrant", 500)
         
         # ===== 8. SUCCESS RESPONSE =====
         logging.info(f"✅ SUCCESS: {filename} → {total_points} points in '{target_collection}'")
@@ -586,17 +684,11 @@ def upload_file():
     
     except ValueError as ve:
         logging.error(f"❌ Validation error: {str(ve)}")
-        return jsonify({
-            "success": False,
-            "error": str(ve)
-        }), 400
+        return _error_response(str(ve), 400)
     
-    except Exception as e:
-        logging.error(f"❌ Unexpected error: {str(e)}")
-        return jsonify({
-            "success": False,
-            "error": f"Internal server error: {str(e)}"
-        }), 500
+    except Exception:
+        logging.exception("❌ Unexpected error in upload_file")
+        return _error_response("Internal server error", 500)
     
     finally:
         # ===== 9. CLEANUP TEMPFILE =====
@@ -628,7 +720,7 @@ def upload_file_info():
         "parameters": {
             "file": "File object (REQUIRED)",
             "title": "Optional title (default: filename)",
-            "collection": f"Optional collection name (default: {collection_name})",
+            "collection": f"Ignored; server always uses configured collection: {collection_name}",
             "tags": "Optional tags, comma-separated",
             "chunk_size": f"Optional chunk size: {MIN_CHUNK_SIZE}-{MAX_CHUNK_SIZE} chars (default: {DEFAULT_CHUNK_SIZE})"
         },
@@ -637,14 +729,14 @@ def upload_file_info():
             "title": "My Document",
             "tags": "tag1, tag2",
             "chunk_size": 1000,
-            "collection": "my_collection"
+            "collection": collection_name
         },
         "example_response": {
             "success": True,
             "message": "File uploaded and processed successfully",
             "file_id": "550e8400-e29b-41d4-a716-446655440000",
             "filename": "document.pdf",
-            "collection": "my_collection",
+            "collection": collection_name,
             "processing_stats": {
                 "content_length": 50000,
                 "num_chunks": 50,

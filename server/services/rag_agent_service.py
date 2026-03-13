@@ -1,11 +1,12 @@
 from qdrant_client import QdrantClient
-from qdrant_client.models import VectorParams, Distance, SearchParams
+from qdrant_client.models import VectorParams, Distance, HnswConfigDiff
 from langchain.agents import Tool, initialize_agent, AgentType
 from services.vector_service import convert_to_vector
 from services.config_service import config
 from services.gemini_service import GeminiLLM
 from services.prompt_service import build_prompt_from_conversation
 import logging
+import re
 
 class RAGAgent:
     logger = logging.getLogger(__name__)
@@ -18,7 +19,7 @@ class RAGAgent:
             self.qdrant_client.create_collection(
                 collection_name=self.collection_name,
                 vectors_config=VectorParams(size=512, distance=Distance.COSINE),
-                hnsw_config={"m": 16, "ef_construction": 128}
+                hnsw_config=HnswConfigDiff(m=16, ef_construct=128)
             )
         # Kiểm tra collection
         if not self.qdrant_client.collection_exists(self.collection_name):
@@ -44,23 +45,94 @@ class RAGAgent:
             max_iterations=3
         )
 
+    @staticmethod
+    def _extract_payload_text(payload: dict) -> str:
+        """Support both old/new payload schemas for backward compatibility."""
+        if not isinstance(payload, dict):
+            return ""
+
+        # New file upload flow stores "text"; older flows may store "content".
+        return (
+            payload.get("text")
+            or payload.get("content")
+            or payload.get("body")
+            or ""
+        )
+
+    @staticmethod
+    def _tokenize(text: str):
+        return set(re.findall(r"\w+", (text or "").lower(), flags=re.UNICODE))
+
+    def _keyword_overlap_score(self, query: str, text: str) -> float:
+        """Simple lexical score to reduce noisy semantic hits."""
+        query_terms = self._tokenize(query)
+        text_terms = self._tokenize(text)
+        if not query_terms or not text_terms:
+            return 0.0
+        return len(query_terms.intersection(text_terms)) / max(1, len(query_terms))
+
+    def _rerank_results(self, query: str, results, top_k: int = 8):
+        """Blend dense score and keyword overlap for better precision."""
+        ranked = []
+        for doc in results:
+            payload = doc.payload or {}
+            text = self._extract_payload_text(payload)
+            dense_score = float(getattr(doc, "score", 0.0) or 0.0)
+            keyword_score = self._keyword_overlap_score(query, text)
+
+            # Weighted blend: favor dense retrieval while penalizing lexical mismatch.
+            final_score = (0.75 * dense_score) + (0.25 * keyword_score)
+            ranked.append((final_score, dense_score, keyword_score, doc))
+
+        ranked.sort(key=lambda item: item[0], reverse=True)
+        return ranked[:top_k]
+
     def query_qdrant(self, query: str) -> str:
         """
         Truy vấn Qdrant để lấy dữ liệu liên quan.
         """
         self.logger.info("query >> %s", query)
-        query_vector = convert_to_vector(query.lower().strip())
-        results = self.qdrant_client.search(
+        normalized_query = query.lower().strip()
+        query_vector = convert_to_vector(normalized_query)
+        search_response = self.qdrant_client.query_points(
             collection_name=self.collection_name,
-            query_vector=query_vector,
-            limit=8,
-            search_params=SearchParams(hnsw_ef=128) # tăng độ chính xác khi tìm kiếm
+            query=query_vector.tolist(),
+            limit=20
         )
-        res_final = "\n".join([
-            f"{doc.payload.get('title', 'N/A')}: {doc.payload.get('content', 'N/A')}"
-            for doc in results
-        ])
-        print("query_qdrant", len(results))
+        results = search_response.points if hasattr(search_response, "points") else search_response
+
+        # Filter out very low-confidence matches before reranking.
+        min_dense_score = 0.15
+        filtered_results = [doc for doc in results if float(getattr(doc, "score", 0.0) or 0.0) >= min_dense_score]
+
+        if not filtered_results:
+            self.logger.info("query_qdrant: no results above score threshold")
+            return "Không tìm thấy thông tin phù hợp."
+
+        ranked_results = self._rerank_results(normalized_query, filtered_results, top_k=8)
+
+        if not ranked_results:
+            return "Không tìm thấy thông tin phù hợp."
+
+        response_lines = []
+        for rank, (final_score, dense_score, keyword_score, doc) in enumerate(ranked_results, start=1):
+            payload = doc.payload or {}
+            title = payload.get("title") or payload.get("filename") or "N/A"
+            text = self._extract_payload_text(payload)
+            section = payload.get("section") or payload.get("path") or ""
+            source = payload.get("filename") or payload.get("url") or "unknown"
+
+            # Keep context concise but informative for the LLM tool output.
+            preview = text.replace("\n", " ").strip()
+            preview = preview[:800] + ("..." if len(preview) > 800 else "")
+            section_info = f" | section: {section}" if section else ""
+
+            response_lines.append(
+                f"[{rank}] {title}{section_info} | source: {source} | dense={dense_score:.3f}, lexical={keyword_score:.3f}, final={final_score:.3f}\n{preview}"
+            )
+
+        res_final = "\n\n".join(response_lines)
+        self.logger.info("query_qdrant: %s raw hits, %s filtered hits, %s reranked hits", len(results), len(filtered_results), len(ranked_results))
         return res_final
 
     def generate_response(self, user_message: str, conversation: list):

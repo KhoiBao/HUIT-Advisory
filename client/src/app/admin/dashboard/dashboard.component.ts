@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 @Component({
+  standalone: false,
   selector: 'app-dashboard',
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss']
@@ -13,12 +14,21 @@ export class DashboardComponent implements OnInit {
   error: string = '';
   apiUrl = `${environment.apiUrl}/admin`;
 
+  constructor(private cdr: ChangeDetectorRef) {}
+
+  private setLoading(value: boolean) {
+    this.loading = value;
+    this.cdr.detectChanges();
+  }
+
   ngOnInit() {
     this.loadStatistics();
     this.loadCollections();
   }
 
   async loadStatistics() {
+    this.error = '';
+    this.setLoading(true);
     try {
       const response = await fetch(`${this.apiUrl}/stats`);
       
@@ -32,11 +42,11 @@ export class DashboardComponent implements OnInit {
       console.log('Stats data:', data);
       
       this.stats = data;
-      this.loading = false;
     } catch (error: any) {
       console.error('Error loading statistics:', error);
       this.error = error.message || 'Failed to load statistics';
-      this.loading = false;
+    } finally {
+      this.setLoading(false);
     }
   }
 
@@ -53,7 +63,6 @@ export class DashboardComponent implements OnInit {
   }
 
   async refreshStats() {
-    this.loading = true;
     await this.loadStatistics();
   }
 }

@@ -1,12 +1,15 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 @Component({
+  standalone: false,
   selector: 'app-search',
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.scss']
 })
-export class SearchComponent {
+export class SearchComponent implements OnInit {
   apiUrl = `${environment.apiUrl}/admin/data`;
   
   searchQuery: string = '';
@@ -14,59 +17,102 @@ export class SearchComponent {
   searchCollection: string = '';
   searchResults: any[] = [];
   isSearching: boolean = false;
-  searchError: string = '';
+  searchError: string | null = null; // Changed type to allow null
+  searchDebug: any = null;
+  debugMode: boolean = false;
+  private activeSearchController: AbortController | null = null;
+
+  constructor(private http: HttpClient, private cdr: ChangeDetectorRef) { }
+
+  private setSearching(value: boolean) {
+    this.isSearching = value;
+    this.cdr.detectChanges();
+  }
+
+  ngOnInit(): void {
+  }
 
   async search() {
-    if (!this.searchQuery.trim()) {
-      this.searchError = 'Please enter a search query';
+    if (this.isSearching) {
       return;
     }
 
-    this.isSearching = true;
-    this.searchError = '';
+    this.setSearching(true);
     this.searchResults = [];
+    this.searchDebug = null;
+    this.searchError = null;
+
+    const body = {
+      query: this.searchQuery,
+      limit: this.searchLimit,
+      collection: this.searchCollection,
+      debug: this.debugMode
+    };
 
     try {
-      const response = await fetch(`${this.apiUrl}/data/search`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: this.searchQuery,
-          limit: this.searchLimit,
-          collection: this.searchCollection || undefined
+      const data = await firstValueFrom(
+        this.http.post<any>(`${this.apiUrl}/search`, body, {
+          headers: { 'Content-Type': 'application/json' }
         })
-      });
+      );
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Search failed');
+      if (data && data.results) {
+        this.searchResults = data.results.map((res: any) => ({
+          id: res.id,
+          payload: res.payload || {},
+          score: res.score,
+          final_score: res.final_score,
+          dense_score: res.dense_score,
+          text: res.payload?.text || res.payload?.content || res.payload?.body || '',
+          source: res.payload?.source || 'N/A',
+          title: res.payload?.title || 'N/A',
+          section: res.payload?.section || '',
+          text_length: res.payload?.text_length || 0,
+          debug: res.debug || null
+        }));
+        if (data.debug) {
+          this.searchDebug = data.debug;
+        }
+      } else {
+        this.searchResults = [];
       }
-
-      this.searchResults = result.results || [];
-      
-      if (this.searchResults.length === 0) {
-        this.searchError = 'No results found';
-      }
-    } catch (error: any) {
-      console.error('Search error:', error);
-      this.searchError = error.message || 'Search failed. Please try again.';
+    } catch (err: any) {
+      console.error('API Error:', err);
+      this.searchError = `Failed to fetch results: ${err?.message || 'Unknown error'}`;
       this.searchResults = [];
     } finally {
-      this.isSearching = false;
+      this.setSearching(false);
     }
   }
 
   handleKeyPress(event: KeyboardEvent) {
     if (event.key === 'Enter') {
-      this.search();
+      event.preventDefault();
+      if (!this.isSearching) {
+        void this.search();
+      }
     }
   }
 
   clearSearch() {
+    if (this.activeSearchController) {
+      this.activeSearchController.abort();
+      this.activeSearchController = null;
+    }
+    this.setSearching(false);
     this.searchQuery = '';
     this.searchResults = [];
-    this.searchError = '';
+    this.searchError = null; // Changed to null
+    this.searchDebug = null;
+  }
+
+  getResultScorePercent(result: any): string {
+    const score = Number(result?.final_score ?? result?.score ?? result?.dense_score ?? 0);
+    if (!Number.isFinite(score)) {
+      return '0.00';
+    }
+    const percent = Math.max(0, Math.min(1, score)) * 100;
+    return percent.toFixed(2);
   }
 
   async deletePoint(pointId: string) {
@@ -76,25 +122,17 @@ export class SearchComponent {
 
     try {
       const url = this.searchCollection 
-        ? `${this.apiUrl}/data/delete/${pointId}?collection=${this.searchCollection}`
-        : `${this.apiUrl}/data/delete/${pointId}`;
-        
-      const response = await fetch(url, {
-        method: 'DELETE'
-      });
+        ? `${this.apiUrl}/delete/${pointId}?collection=${this.searchCollection}`
+        : `${this.apiUrl}/delete/${pointId}`;
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.error || 'Delete failed');
-      }
+      const result = await firstValueFrom(this.http.delete<any>(url));
 
       // Remove from results
       this.searchResults = this.searchResults.filter(r => r.id !== pointId);
       alert(result.message || 'Point deleted successfully');
     } catch (error: any) {
       console.error('Delete error:', error);
-      alert(error.message || 'Failed to delete point');
+      alert(error?.error?.error || error?.message || 'Failed to delete point');
     }
   }
 }

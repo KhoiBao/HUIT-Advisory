@@ -39,7 +39,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
             logging.error(f"Title >> Lỗi khi lấy dữ liệu từ URL {url}")
             return False
     # Lấy khối theo query_selector
-    selected_block = soup.select_one(query_selector)
+    selected_block = soup.select_one(query_selector) if query_selector else None
     if query_selector and selected_block:
         paragraphs = selected_block.find_all(['h1', 'h2', 'h3', 'p'])
     else:
@@ -53,7 +53,7 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
 
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(title.lower())
+        vector = convert_to_vector(body_content.lower())
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False
@@ -78,7 +78,8 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
         "payload": {
             "url": url,
             "title": title,
-            "content": body_content
+            "content": body_content,
+            "text": body_content
         }
     }
 
@@ -137,7 +138,9 @@ def insert_from_content(content: str, qdrant_client: QdrantClient, collection_na
         "id": document_id,
         "vector": vector.tolist(),
         "payload": {
-            "content": body_content
+            "title": title,
+            "content": body_content,
+            "text": body_content
         }
     }
 

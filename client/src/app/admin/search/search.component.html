@@ -24,6 +24,10 @@
         class="collection-input"
         [disabled]="isSearching"
       />
+      <label class="debug-toggle">
+        <input type="checkbox" [(ngModel)]="debugMode" [disabled]="isSearching" />
+        Debug
+      </label>
     <button (click)="search()" class="search-btn" [disabled]="isSearching || !searchQuery.trim()">
         <i [class]="isSearching ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-magnifying-glass'"></i>
         {{ isSearching ? 'Searching...' : 'Search' }}
@@ -59,7 +63,7 @@
             <span class="result-number">#{{ i + 1 }}</span>
             <span class="result-id">ID: {{ result.id }}</span>
             <span class="result-score">
-                <i class="fa-solid fa-star"></i> {{ (result.score * 100).toFixed(2) }}%
+              <i class="fa-solid fa-star"></i> {{ getResultScorePercent(result) }}%
             </span>
             </div>
             <button (click)="deletePoint(result.id)" class="delete-btn" title="Delete point">
@@ -79,6 +83,11 @@
         </div>
         </div>
       </div>
+    </div>
+
+    <div *ngIf="searchDebug" class="debug-panel">
+      <h4>Debug Info</h4>
+      <p>Raw hits: {{ searchDebug?.counts?.raw_hits }} | After threshold: {{ searchDebug?.counts?.after_dense_threshold }} | Returned: {{ searchDebug?.counts?.returned }}</p>
     </div>
   </div>
 </div>
