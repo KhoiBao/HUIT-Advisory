@@ -18,7 +18,7 @@ interface Message {
 })
 export class ChatComponent implements OnInit, AfterViewChecked {
   @ViewChild('messagesContainer') private messagesContainer!: ElementRef;
-  
+
   messages: Message[] = [];
   userInput: string = '';
   isLoading: boolean = false;
@@ -34,7 +34,6 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   }
 
   ngOnInit() {
-    // Khôi phục messages từ localStorage nếu có
     const saved = localStorage.getItem('chatHistory');
     if (saved) {
       try {
@@ -42,7 +41,9 @@ export class ChatComponent implements OnInit, AfterViewChecked {
         this.messages = parsed.map((msg: any) => ({
           role: msg.className === 'outgoing' ? 'user' : 'assistant',
           content: msg.content,
-          htmlContent: msg.className === 'incoming' ? this.sanitizer.bypassSecurityTrustHtml(msg.content.replace(/\n/g, '<br>')) : undefined,
+          htmlContent: msg.className === 'incoming'
+            ? this.sanitizer.bypassSecurityTrustHtml(msg.htmlContent || this.processMarkdownSync(msg.content))
+            : undefined,
           timestamp: new Date()
         }));
       } catch {
@@ -51,6 +52,13 @@ export class ChatComponent implements OnInit, AfterViewChecked {
     } else {
       this.initWelcomeMessage();
     }
+  }
+
+  private processMarkdownSync(text: string): string {
+    const rawMarkdown = this.extractMarkdown(text);
+    let htmlContent = marked.parse(rawMarkdown) as string;
+    htmlContent = this.removeWrapperPTags(htmlContent);
+    return this.convertTextToLink(htmlContent);
   }
 
   private initWelcomeMessage() {
@@ -81,11 +89,11 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   addWelcomeMessage() {
     const welcomeText = `Xin chào! Tôi là chatbot hỗ trợ của Khoa Công nghệ Thông tin - Đại học Công Thương TP.HCM. 👋
 Hãy đặt câu hỏi của bạn! 😊`;
-    
+
     this.messages.push({
       role: 'assistant',
       content: welcomeText,
-      htmlContent: this.sanitizer.bypassSecurityTrustHtml(welcomeText.replace(/\n/g, '<br>')),
+      htmlContent: this.sanitizer.bypassSecurityTrustHtml(this.processMarkdownSync(welcomeText)),
       timestamp: new Date()
     });
     this.shouldScroll = true;
@@ -122,11 +130,11 @@ Hãy đặt câu hỏi của bạn! 😊`;
 
       const data = await response.json();
 
-      // Parse markdown and sanitize HTML
       const rawMarkdown = this.extractMarkdown(data.message);
-      const htmlContent = await marked.parse(rawMarkdown);
-      
-      // Add assistant message
+      let htmlContent = await marked.parse(rawMarkdown);
+      htmlContent = this.removeWrapperPTags(htmlContent);
+      htmlContent = this.convertTextToLink(htmlContent);
+
       this.messages.push({
         role: 'assistant',
         content: data.message,
@@ -146,7 +154,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
       this.saveMessages();
       this.shouldScroll = true;
     } finally {
-      this.isLoading = false;
+      setTimeout(() => { this.isLoading = false; });
     }
   }
 
@@ -164,10 +172,12 @@ Hãy đặt câu hỏi của bạn! 😊`;
     this.addWelcomeMessage();
   }
   private saveMessages() {
-    // Lưu messages vào localStorage theo format giống ChatbotComponent
     const toSave = this.messages.map(msg => ({
       className: msg.role === 'user' ? 'outgoing' : 'incoming',
-      content: msg.content
+      content: msg.content,
+      htmlContent: msg.role === 'assistant'
+        ? (msg.htmlContent as any)?.changingThisBreaksApplicationSecurity || ''
+        : undefined
     }));
     localStorage.setItem('chatHistory', JSON.stringify(toSave));
   }
@@ -181,9 +191,25 @@ Hãy đặt câu hỏi của bạn! 😊`;
     return text;
   }
 
+  private removeWrapperPTags(html: string): string {
+    return html.replace(/<p>(.*?)<\/p>/g, (match, content) => {
+      if (/<(div|ul|ol|table|blockquote|h[1-6]|hr)/.test(content)) {
+        return match;
+      }
+      return content;
+    });
+  }
+
+  private convertTextToLink(text: string): string {
+    const anchorPattern = /<a href="([^"]+)">([^<]+)<\/a>/gi;
+    return text.replace(anchorPattern, function (match, url, innerText) {
+      return `<a href="${url}" target="_blank" style="color: blue; text-decoration: underline;">Tại đây</a>`;
+    });
+  }
+
   private scrollToBottom() {
     try {
-      this.messagesContainer.nativeElement.scrollTop = 
+      this.messagesContainer.nativeElement.scrollTop =
         this.messagesContainer.nativeElement.scrollHeight;
     } catch (err) {
       console.error('Scroll error:', err);
