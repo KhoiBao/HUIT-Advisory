@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
+import { Component, OnInit, ViewChild, ElementRef, AfterViewChecked, ChangeDetectorRef } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { environment } from '../../environments/environment';
 import { marked } from 'marked';
@@ -25,7 +25,7 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   apiUrl = environment.apiUrl;
   private shouldScroll = false;
 
-  constructor(private sanitizer: DomSanitizer) {
+  constructor(private sanitizer: DomSanitizer, private cdr: ChangeDetectorRef) {
     // Configure marked for better markdown rendering
     marked.setOptions({
       breaks: true,
@@ -143,6 +143,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
       });
       this.saveMessages();
       this.shouldScroll = true;
+      this.cdr.detectChanges();
 
     } catch (error) {
       console.error('Error sending message:', error);
@@ -153,8 +154,10 @@ Hãy đặt câu hỏi của bạn! 😊`;
       });
       this.saveMessages();
       this.shouldScroll = true;
+      this.cdr.detectChanges();
     } finally {
-      setTimeout(() => { this.isLoading = false; });
+      this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
 

@@ -20,7 +20,8 @@
                 <span *ngIf="chat.className === 'incoming'" class="logo-circle">
                     <img src="/assets/images/robot.jpg" alt="icon" width="30" height="30" />
                 </span>
-                <div [innerHTML]="chat.content"></div>
+                <div *ngIf="chat.className === 'outgoing'">{{ chat.content }}</div>
+                <div *ngIf="chat.className === 'incoming'" [innerHTML]="chat.htmlContent"></div>
             </li>
             <li class="chat incoming" *ngIf="isLoading">
                 <span class="logo-circle">

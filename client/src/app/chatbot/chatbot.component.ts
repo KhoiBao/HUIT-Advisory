@@ -1,5 +1,4 @@
-import { AfterViewInit, Component } from '@angular/core';
-import { OnInit, ViewChild, ElementRef, Renderer2 } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, Renderer2, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { marked } from 'marked';
@@ -9,7 +8,8 @@ import { environment } from '../../environments/environment';
 
 interface ChatMessage {
   className: 'outgoing' | 'incoming';
-  content: string | SafeHtml;
+  content: string;
+  htmlContent?: SafeHtml;
 }
 
 @Component({
@@ -17,9 +17,7 @@ interface ChatMessage {
   standalone: true,
   imports: [FormsModule, CommonModule],
   templateUrl: './chatbot.component.html',
-  styleUrls: [
-    './chatbot.component.scss'
-  ]
+  styleUrls: ['./chatbot.component.scss']
 })
 export class ChatbotComponent implements OnInit, AfterViewInit {
 
@@ -35,7 +33,8 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
   constructor(
     private sanitizer: DomSanitizer,
     private renderer: Renderer2,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     marked.setOptions({
       breaks: true,
@@ -44,15 +43,18 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
-    // Khôi phục chatHistory từ localStorage nếu có
     const savedHistory = localStorage.getItem('chatHistory');
     if (savedHistory) {
       try {
         const parsed = JSON.parse(savedHistory);
-        // Phục hồi lại SafeHtml cho content
         this.chatHistory = parsed.map((msg: any) => ({
           className: msg.className,
-          content: this.sanitizer.bypassSecurityTrustHtml(msg.content)
+          content: msg.content,
+          htmlContent: msg.className === 'incoming'
+            ? this.sanitizer.bypassSecurityTrustHtml(
+                msg.htmlContent || this.processMarkdownSync(msg.content)
+              )
+            : undefined
         }));
       } catch {
         this.initWelcomeMessage();
@@ -63,11 +65,21 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
   }
 
   private initWelcomeMessage(): void {
+    const welcomeText = `Xin chào! Tôi là chatbot hỗ trợ của Khoa Công nghệ Thông tin - Đại học Công Thương TP.HCM. 👋
+Hãy đặt câu hỏi của bạn! 😊`;
     this.chatHistory = [{
       className: 'incoming',
-      content: this.sanitizer.bypassSecurityTrustHtml("Xin chào! Tôi là chatbot hỗ trợ của Khoa Công nghệ Thông tin - Đại học Công Thương TP.HCM. 👋\nHãy đặt câu hỏi của bạn! 😊")
+      content: welcomeText,
+      htmlContent: this.sanitizer.bypassSecurityTrustHtml(this.processMarkdownSync(welcomeText))
     }];
     this.saveChatHistory();
+  }
+
+  private processMarkdownSync(text: string): string {
+    const rawMarkdown = this.extractMarkdown(text);
+    let htmlContent = marked.parse(rawMarkdown) as string;
+    htmlContent = this.removeWrapperPTags(htmlContent);
+    return this.convertTextToLink(htmlContent);
   }
 
   ngAfterViewInit(): void {
@@ -86,7 +98,6 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
     } catch (error) {
       console.error('Error resetting conversation:', error);
     }
-    // Xóa chatHistory khỏi localStorage và khởi tạo lại tin nhắn chào
     localStorage.removeItem('chatHistory');
     this.initWelcomeMessage();
   }
@@ -111,7 +122,6 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
 
   handleEnterKey(event: any): void {
     const keyboardEvent = event as KeyboardEvent;
-
     if (keyboardEvent.key === "Enter" && !keyboardEvent.shiftKey) {
       keyboardEvent.preventDefault();
       this.handleChat();
@@ -130,7 +140,7 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
 
     this.chatHistory.push({
       className: 'outgoing',
-      content: this.sanitizer.bypassSecurityTrustHtml(message)
+      content: message
     });
     this.saveChatHistory();
 
@@ -142,6 +152,7 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
 
     this.scrollToBottom();
     this.isLoading = true;
+    this.cdr.detectChanges();
 
     this.generateResponse(message);
   }
@@ -163,18 +174,17 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
 
       const rawMarkdown = this.extractMarkdown(data.message);
       let htmlContent = await marked.parse(rawMarkdown);
-
       htmlContent = this.removeWrapperPTags(htmlContent);
-
-      let processedContent = this.convertTextToLink(htmlContent);
+      htmlContent = this.convertTextToLink(htmlContent);
 
       this.chatHistory.push({
         className: 'incoming',
-        content: this.sanitizer.bypassSecurityTrustHtml(processedContent)
+        content: data.message,
+        htmlContent: this.sanitizer.bypassSecurityTrustHtml(htmlContent)
       });
       this.saveChatHistory();
-
       this.scrollToBottom();
+      this.cdr.detectChanges();
 
     } catch (error: any) {
       console.error("Error occurred:", error);
@@ -188,20 +198,25 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
 
       this.chatHistory.push({
         className: 'incoming',
-        content: this.sanitizer.bypassSecurityTrustHtml(`<div class="error">${errorMessage}</div>`)
+        content: errorMessage,
+        htmlContent: this.sanitizer.bypassSecurityTrustHtml(`<div class="error">${errorMessage}</div>`)
       });
       this.saveChatHistory();
-
       this.scrollToBottom();
+      this.cdr.detectChanges();
     } finally {
       this.isLoading = false;
+      this.cdr.detectChanges();
     }
   }
+
   private saveChatHistory(): void {
-    // Lưu chatHistory vào localStorage (chỉ lưu content dạng string)
     const toSave = this.chatHistory.map(msg => ({
       className: msg.className,
-      content: typeof msg.content === 'string' ? msg.content : (msg.content as any)['changingThisBreaksApplicationSecurity'] || ''
+      content: msg.content,
+      htmlContent: msg.className === 'incoming'
+        ? (msg.htmlContent as any)?.changingThisBreaksApplicationSecurity || ''
+        : undefined
     }));
     localStorage.setItem('chatHistory', JSON.stringify(toSave));
   }
@@ -223,14 +238,14 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
     });
   }
 
-  convertTextToLink(text: string): string {
+  private convertTextToLink(text: string): string {
     const anchorPattern = /<a href="([^"]+)">([^<]+)<\/a>/gi;
     return text.replace(anchorPattern, function (match, url, innerText) {
       return `<a href="${url}" target="_blank" style="color: blue; text-decoration: underline;">Tại đây</a>`;
     });
   }
 
-  scrollToBottom(): void {
+  private scrollToBottom(): void {
     setTimeout(() => {
       if (this.chatboxRef) {
         this.chatboxRef.nativeElement.scrollTop = this.chatboxRef.nativeElement.scrollHeight;
