@@ -1,3 +1,6 @@
+from qdrant_client import QdrantClient
+from services.knowledge_service import insert_from_url
+from services.config_service import config
 from flask import Blueprint, request, jsonify, session
 from services.conversation_service import update_conversation
 from services.crawl_service import crawl_sitemap_and_insert
@@ -6,34 +9,34 @@ from services.rag_agent_service import RAGAgent
 
 import logging
 # Cấu hình logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logging.basicConfig(level=logging.INFO,
+                    format='%(asctime)s - %(levelname)s - %(message)s')
 
-from services.config_service import config
-from services.knowledge_service import insert_from_url
-from qdrant_client import QdrantClient
 
 # Tạo một Blueprint cho chat
 chat_bp = Blueprint('chat', __name__)
 
 rag_agent = RAGAgent()
 
+
 @chat_bp.route('/chat', methods=['POST'])
 def chat_ai():
     """Chat endpoint - returns JSON response"""
     data = request.get_json()
     user_message = data.get('message', '').strip()
-    
+
     if not user_message:
         return jsonify({"error": "No message provided"}), 400
-    
+
     conversation = session.get('conversation', [])
     conversation = update_conversation(conversation, 'user', user_message, "")
-    
+
     try:
         final_answer = rag_agent.generate_response(user_message, conversation)
-        conversation = update_conversation(conversation, 'assistant', final_answer, "")
+        conversation = update_conversation(
+            conversation, 'assistant', final_answer, "")
         session['conversation'] = conversation
-        
+
         # Chỉ trả về message, không trả conversation (đã lưu trong session)
         return jsonify({
             "message": final_answer
@@ -41,6 +44,7 @@ def chat_ai():
     except Exception as e:
         logging.error(f"Chat error: {str(e)}")
         return jsonify({"error": "Internal server error"}), 500
+
 
 @chat_bp.route('/reset-context', methods=['POST'])
 def reset_context():
@@ -50,6 +54,8 @@ def reset_context():
 
 qdrant_client = QdrantClient(url=config['url'], api_key=config['api_key'])
 collection_name = config['collection_name']
+
+
 @chat_bp.route('/insert-from-url', methods=['POST'])
 def insert_from_url_route():
     data = request.get_json()
@@ -59,7 +65,7 @@ def insert_from_url_route():
 
     if not url:
         return jsonify({"error": "URL is required"}), 400
-    
+
     # Gọi hàm để chèn dữ liệu từ URL vào Qdrant
     if not insert_from_url(url, qdrant_client, collection_name, query_selector, title):
         return jsonify({"error": f"Failed to insert data from URL: {url}"}), 500
@@ -68,5 +74,6 @@ def insert_from_url_route():
 
 @chat_bp.route('/crawl')
 def crawl():
-    crawl_sitemap_and_insert("https://tinhocngoisao.com/sitemap.xml", qdrant_client, collection_name)
+    crawl_sitemap_and_insert(
+        "https://tinhocngoisao.com/sitemap.xml", qdrant_client, collection_name)
     return ""
