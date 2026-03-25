@@ -21,6 +21,10 @@ Dự án tập trung vào việc xây dựng một chatbot hỗ trợ chăm sóc
   - Trần Thị Hằng - Tìm hiểu nguồn dữ liệu, tài liệu.
   - Nguyễn Thị Đỗ Quyên - Tìm hiểu nguồn dữ liệu, tài liệu.
 
+### Nhóm sinh viên tái sử dụng:
+  - Nguyễn Tấn Sang
+  - Đồng Thu Nhiên
+  - Nguyễn Bảo Khôi
 ---
 
 ## Tính năng
@@ -74,7 +78,7 @@ Quy trình hoạt động:
 
 ## Cài đặt
 
-Để triển khai dự án trên máy cục bộ, thực hiện các bước sau:
+Để triển khai dự án trên máy cục bộ *(backend)*, thực hiện các bước sau:
 
 1. **Sao chép kho lưu trữ**:
    ```bash
@@ -105,7 +109,18 @@ Quy trình hoạt động:
    ```bash
    pip install -r requirements.txt
    ```
+  > [!CAUTION]
+*Xử lý lỗi liên quan đến Transformers & Torchvision:*
 
+  Nếu bạn gặp một trong các thông báo lỗi sau trong quá trình cài đặt hoặc chạy ứng dụng:
+
+      Failed to import transformers.integrations.integration_utils...
+      Failed to import transformers.modeling_utils... operator torchvision::nms does not exist.
+
+**Giải pháp**: Hãy chạy lệnh dưới đây để cài đặt phiên bản Torch phù hợp cho CPU:
+  ```bash
+   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+   ```
 6. **Cấu hình cài đặt**:
    - Chỉnh sửa file `cfg.json` để cập nhật các thông tin như URL Qdrant, khóa API, và tên collection.
 
@@ -113,21 +128,18 @@ Quy trình hoạt động:
 
 ## Sử dụng
 
-Để khởi chạy và tương tác với chatbot:
+Để khởi chạy và tương tác với chatbot *(frontend)*:
 
-1. **Kích hoạt môi trường ảo** (nếu chưa thực hiện):
-   - Trên **Linux/Mac**:
+1. **Chọn client** (nếu chưa thực hiện):
+  
+   - Trên **Windows/Linux**:
      ```bash
-     source venv/bin/activate
-     ```
-   - Trên **Windows**:
-     ```bash
-     venv\Scripts\activate
+     cd client
      ```
 
 2. **Chạy ứng dụng**:
    ```bash
-   python app.py
+   ng serve
    ```
 
 3. **Truy cập giao diện**:
@@ -197,8 +209,6 @@ File `cfg.json` được sử dụng để cấu hình hệ thống. Các thuộ
 - **`api_key`**: Khóa API để xác thực với Qdrant.
 - **`collection_name`**: Tên bộ sưu tập dữ liệu trong Qdrant (ví dụ: `chatbot-collection-v2`).
 - **`gemini_api_key`**: Khóa API cho Gemini LLM.
-
-**Lưu ý**: Không commit thông tin nhạy cảm như khóa API lên Git. Sao chép `cfg.json` vào `.gitignore` nếu cần.
 
 ---
 
