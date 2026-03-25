@@ -27,6 +27,7 @@ Dự án tập trung vào việc xây dựng một chatbot hỗ trợ chăm sóc
   - Nguyễn Bảo Khôi
 ---
 
+
 ## Tính năng
 
 - **Retrieval-Augmented Generation (RAG)**: Kết hợp truy xuất thông tin từ cơ sở tri thức với tạo sinh ngôn ngữ để tăng độ chính xác và phù hợp của phản hồi.
