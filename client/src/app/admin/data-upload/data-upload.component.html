@@ -18,22 +18,22 @@
 <!-- File Upload Form -->
 <div *ngIf="activeTab === 'file'" class="upload-form">
   <form [formGroup]="fileForm">
-    <div class="form-instructions">
-      <p><strong>Supported formats:</strong> .txt, .docx, .pdf</p>
-      <p><strong>Maximum file size:</strong> 10MB</p>
-      <p><strong>Processing:</strong> File will be automatically chunked and embedded</p>
-    </div>
+     <div class="form-instructions">
+       <p><strong>Supported formats:</strong> .txt, .docx, .xls, .xlsx, .pdf</p>
+       <p><strong>Maximum file size:</strong> 10MB</p>
+       <p><strong>Processing:</strong> File will be automatically chunked and embedded</p>
+     </div>
 
-    <div class="form-group">
-      <label for="file"><i class="fa-solid fa-file"></i> Select File *</label>
-      <input type="file" id="file" (change)="onFileSelected($event)" accept=".txt,.docx,.pdf" [disabled]="isUploading"
-        required />
-      <div class="file-info" *ngIf="selectedFile">
-        <i class="fa-solid fa-file-alt"></i>
-        <span class="file-name">{{ selectedFile.name }}</span>
-        <span class="file-size">({{ formatFileSize(selectedFile.size) }})</span>
-      </div>
-    </div>
+     <div class="form-group">
+       <label for="file"><i class="fa-solid fa-file"></i> Select File *</label>
+       <input type="file" id="file" (change)="onFileSelected($event)" accept=".txt,.docx,.xls,.xlsx,.pdf" [disabled]="isUploading"
+         required />
+       <div class="file-info" *ngIf="selectedFile">
+         <i class="fa-solid fa-file-alt"></i>
+         <span class="file-name">{{ selectedFile.name }}</span>
+         <span class="file-size">({{ formatFileSize(selectedFile.size) }})</span>
+       </div>
+     </div>
 
     <div class="form-group">
       <label for="fileTitle"><i class="fa-solid fa-tag"></i> Filename</label>
