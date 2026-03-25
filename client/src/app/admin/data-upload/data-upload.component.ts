@@ -11,14 +11,14 @@ import { environment } from '../../../environments/environment';
 export class DataUploadComponent implements OnInit {
   apiUrl = `${environment.apiUrl}/admin/data`;
   activeTab: 'file' | 'url' | 'sitemap' | 'product' = 'file';
-  
+
   collections: string[] = ['FIT-HUIT-Collection'];
   isLoadingCollections = false;
-  
+
   // File upload
   selectedFile: File | null = null;
   fileForm: FormGroup;
-  
+
   urlForm = {
     url: '',
     title: '',
@@ -60,12 +60,12 @@ export class DataUploadComponent implements OnInit {
       const response = await fetch(`${environment.apiUrl}/admin/collections`, {
         credentials: 'include'
       });
-      
+
       if (response.ok) {
         const data = await response.json();
         if (data.collections && data.collections.length > 0) {
           this.collections = data.collections;
-          
+
           // Ensure FIT-HUIT-Collection is first if it exists
           const fitIndex = this.collections.indexOf('FIT-HUIT-Collection');
           if (fitIndex > 0) {
@@ -86,20 +86,20 @@ export class DataUploadComponent implements OnInit {
     this.uploadStatus = '';
   }
 
-  onFileSelected(event: any) {
-    const file = event.target.files[0];
-    if (file) {
-      // Validate file type
-      const allowedTypes = ['.txt', '.docx', '.pdf'];
-      const fileName = file.name.toLowerCase();
-      const isAllowed = allowedTypes.some(ext => fileName.endsWith(ext));
-      
-      if (!isAllowed) {
-        this.showMessage('File type not allowed. Please upload .txt, .docx, or .pdf files.', 'error');
-        event.target.value = '';
-        return;
-      }
-      
+   onFileSelected(event: any) {
+     const file = event.target.files[0];
+     if (file) {
+       // Validate file type
+       const allowedTypes = ['.txt', '.docx', '.pdf', '.xls', '.xlsx'];
+       const fileName = file.name.toLowerCase();
+       const isAllowed = allowedTypes.some(ext => fileName.endsWith(ext));
+
+       if (!isAllowed) {
+         this.showMessage('File type not allowed. Please upload .txt, .docx, .xls, .xlsx or .pdf files.', 'error');
+         event.target.value = '';
+         return;
+       }
+
       // Validate file size (10MB)
       const maxSize = 10 * 1024 * 1024;
       if (file.size > maxSize) {
@@ -107,7 +107,7 @@ export class DataUploadComponent implements OnInit {
         event.target.value = '';
         return;
       }
-      
+
       this.selectedFile = file;
       this.showMessage(`Selected: ${file.name}`, 'info');
     }
@@ -126,7 +126,7 @@ export class DataUploadComponent implements OnInit {
       this.showMessage('Vui lòng chọn file', 'error');
       return;
     }
-    
+
     if (this.fileForm.invalid) {
       this.showMessage('Vui lòng nhập tên chương trình/ngành học', 'error');
       return;
@@ -138,7 +138,7 @@ export class DataUploadComponent implements OnInit {
     try {
       const formData = new FormData();
       formData.append('file', this.selectedFile);
-      
+
       const formValues = this.fileForm.value;
       if (formValues.title) formData.append('title', formValues.title);
       if (formValues.tags) formData.append('tags', formValues.tags);
@@ -167,7 +167,7 @@ export class DataUploadComponent implements OnInit {
         `Success! Created ${createdUnits} ${unitLabel} from ${result.filename}`,
         'success'
       );
-      
+
       // Reset form
       this.selectedFile = null;
       this.fileForm.reset({
@@ -177,11 +177,11 @@ export class DataUploadComponent implements OnInit {
         chunk_size: 500,
         parsing_mode: 'chunk'
       });
-      
+
       // Reset file input
       const fileInput = document.getElementById('file') as HTMLInputElement;
       if (fileInput) fileInput.value = '';
-      
+
     } catch (error: any) {
       console.error('Upload error:', error);
       this.showMessage(error.message || 'Upload failed. Please try again.', 'error');
@@ -308,7 +308,7 @@ export class DataUploadComponent implements OnInit {
   showMessage(message: string, type: 'success' | 'error' | 'info') {
     this.uploadStatus = message;
     this.statusType = type;
-    
+
     if (type !== 'info') {
       setTimeout(() => {
         this.uploadStatus = '';
