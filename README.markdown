@@ -146,6 +146,8 @@ Quy trình hoạt động:
 3. **Truy cập giao diện**:
    - Mở trình duyệt và nhập `http://localhost:5000` để sử dụng chatbot qua giao diện web.
 
+
+> **Phải chạy cả backend và frontend và có file cfg.json thì website mới hoạt động**
 ---
 
 ## Cấu trúc thư mục
