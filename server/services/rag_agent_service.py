@@ -102,7 +102,7 @@ class RAGAgent:
                 
                 return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
             except Exception as e:
-                self.logger.error(f"Error expanding chunk context: {str(e)}")
+                self.logger.warning(f"Could not expand chunk context (ignoring): {str(e)}")
 
         # 2. Trường hợp 'structured' mode (có section)
         section = payload.get("section")
@@ -122,7 +122,7 @@ class RAGAgent:
                 )[0]
                 return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
             except Exception as e:
-                self.logger.error(f"Error expanding structured context: {str(e)}")
+                self.logger.warning(f"Could not expand structured context (ignoring): {str(e)}")
 
         return self._extract_payload_text(payload)
 
