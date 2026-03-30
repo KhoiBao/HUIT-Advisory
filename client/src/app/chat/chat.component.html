@@ -31,7 +31,8 @@
         <div class="message-bubble" *ngIf="msg.role === 'user'">
           {{ msg.content }}
         </div>
-        <div class="message-bubble markdown-content" *ngIf="msg.role === 'assistant'" [innerHTML]="msg.htmlContent"></div>
+        <div class="message-bubble markdown-content" *ngIf="msg.role === 'assistant'" [innerHTML]="msg.htmlContent">
+        </div>
         <div class="message-time">
           {{ msg.timestamp | date: 'HH:mm' }}
         </div>
@@ -54,18 +55,9 @@
 
   <div class="input-container">
     <div class="input-wrapper">
-      <textarea
-        [(ngModel)]="userInput"
-        (keypress)="handleKeyPress($event)"
-        placeholder="Nhập câu hỏi của bạn..."
-        rows="1"
-        [disabled]="isLoading"
-      ></textarea>
-      <button 
-        class="send-btn"
-        (click)="sendMessage()"
-        [disabled]="!userInput.trim() || isLoading"
-      >
+      <textarea [(ngModel)]="userInput" (keypress)="handleKeyPress($event)" placeholder="Nhập câu hỏi của bạn..."
+        rows="1" [disabled]="isLoading"></textarea>
+      <button class="send-btn" (click)="sendMessage()" [disabled]="!userInput.trim() || isLoading">
         <i class="fa-solid fa-paper-plane"></i>
       </button>
     </div>
