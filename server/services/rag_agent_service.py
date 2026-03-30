@@ -59,6 +59,21 @@ class RAGAgent:
             or ""
         )
 
+    def _repair_index(self, field_name: str, schema_type):
+        """Tự động sửa lỗi thiếu Index khi phát hiện trong quá trình query."""
+        try:
+            from qdrant_client.models import PayloadSchemaType
+            self.logger.info(f"🔧 Đang tự động sửa Index cho trường: {field_name}")
+            self.qdrant_client.create_payload_index(
+                collection_name=self.collection_name,
+                field_name=field_name,
+                field_schema=schema_type,
+                wait=True
+            )
+            self.logger.info(f"✅ Đã tự động sửa xong Index cho: {field_name}")
+        except Exception as e:
+            self.logger.error(f"❌ Không thể tự động sửa Index: {str(e)}")
+
     @staticmethod
     def _tokenize(text: str):
         return set(re.findall(r"\w+", (text or "").lower(), flags=re.UNICODE))
@@ -102,7 +117,15 @@ class RAGAgent:
                 
                 return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
             except Exception as e:
-                self.logger.warning(f"Could not expand chunk context (ignoring): {str(e)}")
+                error_msg = str(e)
+                self.logger.warning(f"Could not expand chunk context (ignoring): {error_msg}")
+                # Nếu lỗi do thiếu Index, kích hoạt tự động sửa cho lần sau
+                if "Index required" in error_msg and "chunk_index" in error_msg:
+                    from qdrant_client.models import PayloadSchemaType
+                    self._repair_index("chunk_index", PayloadSchemaType.INTEGER)
+                elif "Index required" in error_msg and "file_id" in error_msg:
+                    from qdrant_client.models import PayloadSchemaType
+                    self._repair_index("file_id", PayloadSchemaType.KEYWORD)
 
         # 2. Trường hợp 'structured' mode (có section)
         section = payload.get("section")
@@ -122,7 +145,15 @@ class RAGAgent:
                 )[0]
                 return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
             except Exception as e:
-                self.logger.warning(f"Could not expand structured context (ignoring): {str(e)}")
+                error_msg = str(e)
+                self.logger.warning(f"Could not expand structured context (ignoring): {error_msg}")
+                # Nếu lỗi do thiếu Index, kích hoạt tự động sửa cho lần sau
+                if "Index required" in error_msg and "section" in error_msg:
+                    from qdrant_client.models import PayloadSchemaType
+                    self._repair_index("section", PayloadSchemaType.KEYWORD)
+                elif "Index required" in error_msg and "file_id" in error_msg:
+                    from qdrant_client.models import PayloadSchemaType
+                    self._repair_index("file_id", PayloadSchemaType.KEYWORD)
 
         return self._extract_payload_text(payload)
 

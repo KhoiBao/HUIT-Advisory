@@ -112,7 +112,9 @@ def _ensure_collection_exists(target_collection: str, points_data: list):
         ("filename", PayloadSchemaType.KEYWORD),
         ("created_at", PayloadSchemaType.DATETIME),
         ("embedding_model", PayloadSchemaType.KEYWORD),
-        ("tags", PayloadSchemaType.KEYWORD)
+        ("tags", PayloadSchemaType.KEYWORD),
+        ("chunk_index", PayloadSchemaType.INTEGER),
+        ("section", PayloadSchemaType.KEYWORD)
     ]
     
     for field_name, schema_type in fields_to_index:
@@ -120,15 +122,17 @@ def _ensure_collection_exists(target_collection: str, points_data: list):
             qdrant_client.create_payload_index(
                 collection_name=target_collection,
                 field_name=field_name,
-                field_schema=schema_type
+                field_schema=schema_type,
+                wait=True  # Ensure index is created before returning
             )
             logging.info(f"✅ Payload index created for: {field_name}")
         except Exception as idx_error:
-            # Skip if already exists or other non-fatal errors
-            if "already exists" in str(idx_error).lower():
+            error_str = str(idx_error).lower()
+            if "already exists" in error_str:
                 logging.debug(f"  (Index for {field_name} already exists)")
             else:
-                logging.warning(f"⚠️ Index for {field_name} could not be ensured: {str(idx_error)}")
+                # Log the FULL error for debugging
+                logging.error(f"❌ FAILED to create index for '{field_name}': {str(idx_error)}")
 
 
 def _upsert_points_in_batches(target_collection: str, points_data: list, batch_size: int):
