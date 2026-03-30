@@ -42,7 +42,7 @@ class RAGAgent:
             agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
             # verbose=True,
             handle_parsing_errors=True,
-            max_iterations=3
+            max_iterations=10
         )
 
     @staticmethod
@@ -62,6 +62,69 @@ class RAGAgent:
     @staticmethod
     def _tokenize(text: str):
         return set(re.findall(r"\w+", (text or "").lower(), flags=re.UNICODE))
+
+    def _expand_context(self, payload: dict, window_size: int = 1) -> str:
+        """
+        Mở rộng ngữ cảnh dựa trên chunk_index (cho 'chunk' mode) 
+        hoặc section (cho 'structured' mode).
+        """
+        file_id = payload.get("file_id")
+        if not file_id:
+            return self._extract_payload_text(payload)
+
+        from qdrant_client.models import Filter, FieldCondition, MatchValue, Range
+        
+        # 1. Trường hợp 'chunk' mode (có chunk_index)
+        chunk_index = payload.get("chunk_index")
+        if chunk_index is not None:
+            context_filter = Filter(
+                must=[
+                    FieldCondition(key="file_id", match=MatchValue(value=file_id)),
+                    FieldCondition(key="chunk_index", range=Range(
+                        gte=max(0, chunk_index - window_size),
+                        lte=chunk_index + window_size
+                    ))
+                ]
+            )
+            try:
+                # Dùng scroll để lấy các chunk lân cận cực nhanh
+                results = self.qdrant_client.scroll(
+                    collection_name=self.collection_name,
+                    scroll_filter=context_filter,
+                    limit=10,
+                    with_payload=True
+                )[0]
+                results.sort(key=lambda x: x.payload.get("chunk_index", 0))
+                
+                # Ghi log debug quá trình mở rộng
+                self.logger.info("Context expanded: file_id=%s, indices=[%s]", 
+                                file_id, [r.payload.get("chunk_index") for r in results])
+                
+                return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
+            except Exception as e:
+                self.logger.error(f"Error expanding chunk context: {str(e)}")
+
+        # 2. Trường hợp 'structured' mode (có section)
+        section = payload.get("section")
+        if section:
+            context_filter = Filter(
+                must=[
+                    FieldCondition(key="file_id", match=MatchValue(value=file_id)),
+                    FieldCondition(key="section", match=MatchValue(value=section))
+                ]
+            )
+            try:
+                results = self.qdrant_client.scroll(
+                    collection_name=self.collection_name,
+                    scroll_filter=context_filter,
+                    limit=20,
+                    with_payload=True
+                )[0]
+                return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
+            except Exception as e:
+                self.logger.error(f"Error expanding structured context: {str(e)}")
+
+        return self._extract_payload_text(payload)
 
     def _keyword_overlap_score(self, query: str, text: str) -> float:
         """Simple lexical score to reduce noisy semantic hits."""
@@ -97,7 +160,7 @@ class RAGAgent:
         search_response = self.qdrant_client.query_points(
             collection_name=self.collection_name,
             query=query_vector.tolist(),
-            limit=20
+            limit=50
         )
         results = search_response.points if hasattr(search_response, "points") else search_response
 
@@ -118,13 +181,16 @@ class RAGAgent:
         for rank, (final_score, dense_score, keyword_score, doc) in enumerate(ranked_results, start=1):
             payload = doc.payload or {}
             title = payload.get("title") or payload.get("filename") or "N/A"
-            text = self._extract_payload_text(payload)
+            
+            # Sử dụng _expand_context để lấy thêm nội dung lân cận (±1 chunk)
+            text = self._expand_context(payload, window_size=1)
+            
             section = payload.get("section") or payload.get("path") or ""
             source = payload.get("filename") or payload.get("url") or "unknown"
 
-            # Keep context concise but informative for the LLM tool output.
+            # Tăng giới hạn preview cho LLM vì giờ ta có nhiều ngữ cảnh hơn
             preview = text.replace("\n", " ").strip()
-            preview = preview[:800] + ("..." if len(preview) > 800 else "")
+            preview = preview[:2000] + ("..." if len(preview) > 2000 else "")
             section_info = f" | section: {section}" if section else ""
 
             response_lines.append(

@@ -24,8 +24,8 @@ ALLOWED_EXTENSIONS = {".txt", ".docx", ".pdf", ".xlsx", ".xls"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10MB
 MIN_CHUNK_SIZE = 100
 MAX_CHUNK_SIZE = 5000
-DEFAULT_CHUNK_SIZE = 500
-CHUNK_OVERLAP = 50
+DEFAULT_CHUNK_SIZE = 1000
+CHUNK_OVERLAP = 100
 
 
 def is_allowed_file(filename: str) -> bool:

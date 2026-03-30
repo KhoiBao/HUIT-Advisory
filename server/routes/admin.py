@@ -130,6 +130,11 @@ def _ensure_collection_exists(target_collection: str, points_data: list):
             field_name="embedding_model",
             field_schema=PayloadSchemaType.KEYWORD
         )
+        qdrant_client.create_payload_index(
+            collection_name=target_collection,
+            field_name="tags",
+            field_schema=PayloadSchemaType.KEYWORD
+        )
         logging.info("✅ Payload indexes created")
     except Exception as idx_error:
         logging.warning(f"⚠️ Payload index creation failed: {str(idx_error)}")

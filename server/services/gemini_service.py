@@ -39,4 +39,4 @@ class GeminiLLM(LLM):
 
     @property
     def _identifying_params(self):
-        return {"model": "gemini-2.0-flash"}
+        return {"model": "gemini-2.5-flash"}
