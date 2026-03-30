@@ -93,51 +93,42 @@ def _ensure_collection_exists(target_collection: str, points_data: list):
     collections = qdrant_client.get_collections()
     collection_exists = any(c.name == target_collection for c in collections.collections)
 
-    if collection_exists:
-        return
+    if not collection_exists:
+        logging.info(f"📦 Collection '{target_collection}' not found, creating...")
+        vector_size = len(points_data[0]['vector'])
+        qdrant_client.create_collection(
+            collection_name=target_collection,
+            vectors_config=VectorParams(
+                size=vector_size,
+                distance=Distance.COSINE
+            )
+        )
+        logging.info(f"✓ Created collection '{target_collection}' with vector_size={vector_size}")
 
-    logging.info(f"📦 Collection '{target_collection}' not found, creating...")
-    vector_size = len(points_data[0]['vector'])
-
-    qdrant_client.create_collection(
-        collection_name=target_collection,
-        vectors_config=VectorParams(
-            size=vector_size,
-            distance=Distance.COSINE
-        )
-    )
-    logging.info(f"✓ Created collection '{target_collection}' with vector_size={vector_size}")
-
-    # Non-fatal: endpoint still works without payload indexes.
-    try:
-        qdrant_client.create_payload_index(
-            collection_name=target_collection,
-            field_name="file_id",
-            field_schema=PayloadSchemaType.KEYWORD
-        )
-        qdrant_client.create_payload_index(
-            collection_name=target_collection,
-            field_name="filename",
-            field_schema=PayloadSchemaType.KEYWORD
-        )
-        qdrant_client.create_payload_index(
-            collection_name=target_collection,
-            field_name="created_at",
-            field_schema=PayloadSchemaType.DATETIME
-        )
-        qdrant_client.create_payload_index(
-            collection_name=target_collection,
-            field_name="embedding_model",
-            field_schema=PayloadSchemaType.KEYWORD
-        )
-        qdrant_client.create_payload_index(
-            collection_name=target_collection,
-            field_name="tags",
-            field_schema=PayloadSchemaType.KEYWORD
-        )
-        logging.info("✅ Payload indexes created")
-    except Exception as idx_error:
-        logging.warning(f"⚠️ Payload index creation failed: {str(idx_error)}")
+    # Ensure payload indexes exist (even for existing collections)
+    # create_payload_index is NOT idempotent in all SDK versions, so we catch errors.
+    fields_to_index = [
+        ("file_id", PayloadSchemaType.KEYWORD),
+        ("filename", PayloadSchemaType.KEYWORD),
+        ("created_at", PayloadSchemaType.DATETIME),
+        ("embedding_model", PayloadSchemaType.KEYWORD),
+        ("tags", PayloadSchemaType.KEYWORD)
+    ]
+    
+    for field_name, schema_type in fields_to_index:
+        try:
+            qdrant_client.create_payload_index(
+                collection_name=target_collection,
+                field_name=field_name,
+                field_schema=schema_type
+            )
+            logging.info(f"✅ Payload index created for: {field_name}")
+        except Exception as idx_error:
+            # Skip if already exists or other non-fatal errors
+            if "already exists" in str(idx_error).lower():
+                logging.debug(f"  (Index for {field_name} already exists)")
+            else:
+                logging.warning(f"⚠️ Index for {field_name} could not be ensured: {str(idx_error)}")
 
 
 def _upsert_points_in_batches(target_collection: str, points_data: list, batch_size: int):
