@@ -52,10 +52,12 @@ class RAGAgent:
             return ""
 
         # New file upload flow stores "text"; older flows may store "content".
+        # If both are empty (common in structured tables), fallback to "title".
         return (
             payload.get("text")
             or payload.get("content")
             or payload.get("body")
+            or payload.get("title")
             or ""
         )
 

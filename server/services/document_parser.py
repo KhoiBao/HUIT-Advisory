@@ -8,7 +8,7 @@ logging.basicConfig(level=logging.INFO)
 
 
 def detect_section_number(line: str) -> Optional[Tuple[str, str, int]]:
-    pattern = r'^\s*(\d+(?:\.\d+)*)\.\s+(.+)'
+    pattern = r'^\s*(\d+(?:\.\d+)*)[\.\s]+\s*(.+)'
     match = re.match(pattern, line.strip())
 
     if match:
@@ -23,7 +23,8 @@ def detect_section_number(line: str) -> Optional[Tuple[str, str, int]]:
 
 
 def parse_sections_from_inline_text(content: str) -> List[Dict]:
-    pattern = r'(\d+(?:\.\d+)*)\.\s+'
+    # Hỗ trợ cả "1. Tiêu đề" và "1 Tiêu đề", đảm bảo nằm ở đầu dòng
+    pattern = r'(?:\n|^)\s*(\d+(?:\.\d+)*)[\.\s]+\s*'
     matches = list(re.finditer(pattern, content))
 
     if not matches:
@@ -49,6 +50,9 @@ def parse_sections_from_inline_text(content: str) -> List[Dict]:
         title = lines[0].strip() if lines else ""
         section_content = '\n'.join(
             lines[1:]).strip() if len(lines) > 1 else ""
+        # Nếu content trống mà có title, thì coi title chính là content (cho các dòng đơn như bảng)
+        if not section_content and title:
+            section_content = title
 
         level = code.count('.') + 1
 

@@ -184,15 +184,19 @@ def normalize_text(text: str) -> str:
     - Remove empty lines
     """
     try:
-        # Replace multiple spaces with single space
-        text = " ".join(text.split())
-
-        # Standardize line endings and remove empty lines
-        lines = text.split("\n")
-        lines = [line.strip() for line in lines if line.strip()]
-        text = "\n".join(lines)
-
-        return text
+        # Standardize line endings and split into lines
+        lines = text.splitlines()
+        
+        # Clean each line: trim whitespace and collapse multiple spaces
+        cleaned_lines = []
+        for line in lines:
+            # Collapse multiple spaces within the line
+            cleaned_line = " ".join(line.split()).strip()
+            if cleaned_line:
+                cleaned_lines.append(cleaned_line)
+        
+        # Rejoin with newlines
+        return "\n".join(cleaned_lines)
     except Exception as e:
         logging.warning(f"⚠️ Text normalization failed: {str(e)}")
         return text
