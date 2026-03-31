@@ -1,0 +1,43 @@
+<div class="unanswered-container">
+    <div class="header">
+        <h1><i class="fa-solid fa-circle-question"></i> Câu hỏi chưa có câu trả lời</h1>
+        <p>Danh sách các câu hỏi mà chatbot không tìm thấy tài liệu phù hợp.</p>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+        <i class="fa-solid fa-circle-notch fa-spin"></i> Đang tải danh sách...
+    </div>
+
+    <div *ngIf="!loading" class="question-list">
+        <div class="filters">
+            <button [class.active]="filter === 'all'" (click)="filter = 'all'">Tất cả</button>
+            <button [class.active]="filter === 'missing'" (click)="filter = 'missing'">Chưa giải quyết</button>
+            <button [class.active]="filter === 'resolved'" (click)="filter = 'resolved'">Đã giải quyết</button>
+        </div>
+
+        <div *ngFor="let q of filteredQuestions" class="question-card" [class.resolved]="q.is_resolved">
+            <div class="card-header">
+                <span class="timestamp">{{ q.timestamp | date:'dd/MM/yyyy HH:mm' }}</span>
+                <span *ngIf="q.is_resolved" class="status-badge"><i class="fa-solid fa-check"></i> Đã xử lý</span>
+                <button class="delete-btn" (click)="deleteQuestion(q.id)"><i class="fa-solid fa-trash"></i></button>
+            </div>
+
+            <div class="question-text">
+                <p><strong>Câu hỏi:</strong> {{ q.question }}</p>
+            </div>
+
+            <div *ngIf="!q.is_resolved" class="answer-section">
+                <textarea [(ngModel)]="q.input_answer" placeholder="Nhập câu trả lời thủ công..."></textarea>
+                <button (click)="resolveQuestion(q)" [disabled]="!q.input_answer">Gửi phản hồi</button>
+            </div>
+
+            <div *ngIf="q.is_resolved" class="resolved-section">
+                <p><strong>Phản hồi:</strong> {{ q.manual_answer }}</p>
+            </div>
+        </div>
+
+        <div *ngIf="filteredQuestions.length === 0" class="empty-msg">
+            Không có câu hỏi nào trong danh mục này.
+        </div>
+    </div>
+</div>

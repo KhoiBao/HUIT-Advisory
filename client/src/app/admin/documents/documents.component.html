@@ -1,0 +1,54 @@
+<div class="documents-container">
+  <div class="header">
+    <h1><i class="fa-solid fa-file-invoice"></i> Tài liệu đã tải lên</h1>
+    <p>Danh sách các tệp tin hiện đang được lưu trữ và lập chỉ mục trong hệ thống.</p>
+  </div>
+
+  <div *ngIf="loading" class="loading-state">
+    <i class="fa-solid fa-circle-notch fa-spin"></i> Đang tải danh sách...
+  </div>
+
+  <div *ngIf="error" class="error-state">
+    {{ error }}
+    <button (click)="loadDocuments()" class="retry-btn">Thử lại</button>
+  </div>
+
+  <div *ngIf="!loading && !error" class="documents-list">
+    <div class="stats-bar">
+      <span>Tổng số tệp: <strong>{{ documents.length }}</strong></span>
+      <button (click)="loadDocuments()" class="refresh-btn">
+        <i class="fa-solid fa-rotate"></i> Làm mới
+      </button>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Tên tệp</th>
+          <th>Tiêu đề</th>
+          <th>Ngày tải</th>
+          <th>Hành động</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let doc of documents">
+          <td class="filename">{{ doc.filename }}</td>
+          <td>{{ doc.title }}</td>
+          <td>{{ doc.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="actions">
+            <!-- Xoá thực tế cần check point_id hoặc list points của file, ở đây ta có thể filter theo filename để xoá -->
+            <!-- Nhưng endpoint delete hiện tại chỉ nhận point_id. 
+                 Để xoá theo file, có thể cần endpoint mới hoặc dùng search filter.
+                 Tạm thời để demo nút Xoá (disabled hoặc cảnh báo). -->
+            <button class="delete-btn" title="Xoá tài liệu" (click)="deleteDocument(doc.filename)">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="documents.length === 0">
+          <td colspan="4" class="empty-msg">Chưa có tài liệu nào được tải lên.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

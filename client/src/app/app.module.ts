@@ -12,6 +12,8 @@ import { DashboardComponent } from './admin/dashboard/dashboard.component';
 import { DataUploadComponent } from './admin/data-upload/data-upload.component';
 import { SearchComponent } from './admin/search/search.component';
 import { ChatbotComponent } from './chatbot/chatbot.component';
+import { DocumentsComponent } from './admin/documents/documents.component';
+import { UnansweredQuestionsComponent } from './admin/unanswered/unanswered.component';
 
 @NgModule({
   declarations: [
@@ -21,7 +23,9 @@ import { ChatbotComponent } from './chatbot/chatbot.component';
     AdminComponent,
     DashboardComponent,
     DataUploadComponent,
-    SearchComponent
+    SearchComponent,
+    DocumentsComponent,
+    UnansweredQuestionsComponent
   ],
   imports: [
     BrowserModule,
