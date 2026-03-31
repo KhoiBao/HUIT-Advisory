@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -13,7 +13,7 @@ export class UnansweredQuestionsComponent implements OnInit {
     filter: 'all' | 'missing' | 'resolved' = 'missing';
     apiUrl = `${environment.apiUrl}/admin`;
 
-    constructor() { }
+    constructor(private cdr: ChangeDetectorRef) { }
 
     ngOnInit() {
         this.loadQuestions();
@@ -30,15 +30,20 @@ export class UnansweredQuestionsComponent implements OnInit {
         try {
             const response = await fetch(`${this.apiUrl}/unanswered`);
             if (!response.ok) throw new Error('Lỗi tải dữ liệu');
-            this.questions = await response.json();
+            const data = await response.json();
+            // Khởi tạo input_answer rỗng cho từng câu hỏi
+            this.questions = data.map((q: any) => ({ ...q, input_answer: '' }));
         } catch (err) {
             console.error(err);
         } finally {
             this.loading = false;
+            this.cdr.detectChanges();
         }
     }
 
     async resolveQuestion(q: any) {
+        if (!q.input_answer?.trim()) return;
+
         try {
             const response = await fetch(`${this.apiUrl}/unanswered/${q.id}/resolve`, {
                 method: 'POST',
@@ -48,6 +53,7 @@ export class UnansweredQuestionsComponent implements OnInit {
             if (response.ok) {
                 q.is_resolved = true;
                 q.manual_answer = q.input_answer;
+                q.input_answer = ''; // Xoá nội dung sau khi gửi thành công
                 alert('Đã cập nhật câu trả lời!');
             }
         } catch (err) {

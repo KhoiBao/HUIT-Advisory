@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -13,7 +13,7 @@ export class DocumentsComponent implements OnInit {
     error: string = '';
     apiUrl = `${environment.apiUrl}/admin`;
 
-    constructor() { }
+    constructor(private cdr: ChangeDetectorRef) { }
 
     ngOnInit() {
         this.loadDocuments();
@@ -31,17 +31,28 @@ export class DocumentsComponent implements OnInit {
             this.error = err.message;
         } finally {
             this.loading = false;
+            this.cdr.detectChanges();
         }
     }
 
-    async deleteDocument(filename: string) {
-        if (!confirm(`Bạn có chắc muốn xoá toàn bộ dữ liệu liên quan đến file "${filename}"?`)) {
+    async deleteDocument(item: any) {
+        const idToDelete = item.file_id || item.filename;
+        if (!confirm(`Bạn có chắc muốn xoá toàn bộ dữ liệu liên quan đến "${item.filename}"?`)) {
             return;
         }
 
-        // Note: Hiện tại Backend delete_point chỉ nhận point_id đơn lẻ.
-        // Việc xoá theo filename cần được implement thêm ở Backend.
-        // Tạm thời hiển thị thông báo.
-        alert('Chức năng xoá file đang được cập nhật ở phía Server.');
+        try {
+            const response = await fetch(`${this.apiUrl}/documents/${idToDelete}`, {
+                method: 'DELETE'
+            });
+            if (response.ok) {
+                this.loadDocuments(); // Refresh list
+            } else {
+                const data = await response.json();
+                alert(`Lỗi: ${data.error || 'Không thể xoá'}`);
+            }
+        } catch (err) {
+            alert('Lỗi kết nối khi xoá tài liệu');
+        }
     }
 }

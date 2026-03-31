@@ -2,6 +2,9 @@
     <div class="header">
         <h1><i class="fa-solid fa-circle-question"></i> Câu hỏi chưa có câu trả lời</h1>
         <p>Danh sách các câu hỏi mà chatbot không tìm thấy tài liệu phù hợp.</p>
+        <button (click)="loadQuestions()" class="refresh-btn">
+            <i class="fa-solid fa-rotate"></i> Làm mới
+        </button>
     </div>
 
     <div *ngIf="loading" class="loading-state">
