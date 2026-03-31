@@ -37,6 +37,29 @@ class GeminiLLM(LLM):
         response_text = self.call_gemini_api(prompt)
         return response_text
 
+    def is_meaningful(self, text: str) -> bool:
+        """
+        Classifies if a query is meaningful (seeking information) or 
+        just noise (greetings, simple thanks, etc.)
+        """
+        if not text or len(text.strip()) < 3:
+            return False
+            
+        # Heuristic for common Vietnamese greetings
+        common_greetings = ["chào", "hi", "hello", "xin chào", "tạm biệt", "cảm ơn", "thanks", "ok", "được", "ừ"]
+        if text.strip().lower() in common_greetings:
+            return False
+            
+        # Use LLM for more complex classification
+        prompt = f"""
+        Classify if the following user query is a meaningful question seeking information, 
+        or if it is just a greeting, simple acknowledgment, or noise.
+        Query: "{text}"
+        Respond with only 'MEANINGFUL' or 'NOISE'.
+        """
+        response = self.call_gemini_api(prompt).strip().upper()
+        return "MEANINGFUL" in response
+
     @property
     def _identifying_params(self):
         return {"model": "gemini-2.5-flash"}

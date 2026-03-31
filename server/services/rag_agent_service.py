@@ -208,7 +208,7 @@ class RAGAgent:
         ranked_results = self._rerank_results(normalized_query, filtered_results, top_k=8)
 
         if not ranked_results:
-            return "Không tìm thấy thông tin phù hợp."
+            return None
 
         response_lines = []
         for rank, (final_score, dense_score, keyword_score, doc) in enumerate(ranked_results, start=1):
@@ -238,12 +238,31 @@ class RAGAgent:
         """
         Xử lý đồng tham chiếu + tạo prompt + chạy LLM.
         """
+        # First, try to query Qdrant directly to check if we have data
+        # (This is a simplified approach, usually the Agent decides when to call the tool)
+        search_res = self.query_qdrant(user_message)
+        
+        if search_res is None:
+            # Document not found, log the question if it's meaningful
+            if self.llm.is_meaningful(user_message):
+                from database import SessionLocal, UnansweredQuestion
+                db = SessionLocal()
+                try:
+                    existing = db.query(UnansweredQuestion).filter(UnansweredQuestion.question == user_message).first()
+                    if not existing:
+                        new_q = UnansweredQuestion(question=user_message)
+                        db.add(new_q)
+                        db.commit()
+                finally:
+                    db.close()
+            return "Xin lỗi, tôi không tìm thấy thông tin phù hợp để trả lời bạn."
+
         prompt = self.build_prompt(conversation, user_message)
         try:
             return self.agent.run(prompt)
         except Exception as e:
             logging.error(f"Error occurred: {str(e)}")
-            return "The server is currently overloaded."
+            return "Hệ thống đang bận, vui lòng thử lại sau."
 
     def build_prompt(self, conversation, user_message):
         return build_prompt_from_conversation(conversation, "", user_message)
