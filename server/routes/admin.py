@@ -20,6 +20,7 @@ import os
 import tempfile
 import re
 import time
+from database import SessionLocal, UnansweredQuestion
 
 logging.basicConfig(level=logging.INFO)
 
@@ -88,12 +89,16 @@ def _to_bool(value, default: bool = False) -> bool:
     return bool(value)
 
 
-def _ensure_collection_exists(target_collection: str, points_data: list):
-    """Ensure the target collection exists before upsert."""
+def _ensure_collection_exists(target_collection: str, points_data: list = None):
+    """Ensure the target collection exists and required payload indexes are created."""
     collections = qdrant_client.get_collections()
     collection_exists = any(c.name == target_collection for c in collections.collections)
 
     if not collection_exists:
+        if not points_data:
+            logging.error(f"❌ Cannot create collection '{target_collection}' without points_data (for vector size)")
+            return
+            
         logging.info(f"📦 Collection '{target_collection}' not found, creating...")
         vector_size = len(points_data[0]['vector'])
         qdrant_client.create_collection(
@@ -110,6 +115,7 @@ def _ensure_collection_exists(target_collection: str, points_data: list):
     fields_to_index = [
         ("file_id", PayloadSchemaType.KEYWORD),
         ("filename", PayloadSchemaType.KEYWORD),
+        ("original_filename", PayloadSchemaType.KEYWORD),
         ("created_at", PayloadSchemaType.DATETIME),
         ("embedding_model", PayloadSchemaType.KEYWORD),
         ("tags", PayloadSchemaType.KEYWORD),
@@ -755,3 +761,121 @@ def upload_file_info():
             }
         }
     }), 200
+
+@admin_bp.route('/documents', methods=['GET'])
+def list_documents():
+    """List unique uploads in the collection"""
+    try:
+        # Use scroll to get points (up to 10000)
+        # We need file_id to identify unique uploads properly
+        results, _ = qdrant_client.scroll(
+            collection_name=collection_name,
+            limit=10000,
+            with_payload=["file_id", "filename", "original_filename", "title", "created_at"],
+            with_vectors=False
+        )
+        
+        documents = {}
+        for r in results:
+            payload = r.payload
+            # Try file_id first, then fallback to filename
+            file_id = payload.get("file_id") or payload.get("filename")
+            
+            if file_id and file_id not in documents:
+                fname = payload.get("filename") or payload.get("original_filename") or "Unknown"
+                documents[file_id] = {
+                    "file_id": file_id,
+                    "filename": fname,
+                    "title": payload.get("title", fname),
+                    "created_at": payload.get("created_at")
+                }
+        
+        return jsonify({
+            "documents": list(documents.values()),
+            "count": len(documents)
+        }), 200
+    except Exception as e:
+        logging.error(f"Error listing documents: {str(e)}")
+        return jsonify({"error": str(e)}), 500
+
+@admin_bp.route('/unanswered', methods=['GET'])
+def list_unanswered():
+    """List unanswered questions from DB"""
+    db = SessionLocal()
+    try:
+        questions = db.query(UnansweredQuestion).order_by(UnansweredQuestion.timestamp.desc()).all()
+        return jsonify([{
+            "id": q.id,
+            "question": q.question,
+            "timestamp": q.timestamp.isoformat(),
+            "is_meaningless": q.is_meaningless,
+            "manual_answer": q.manual_answer,
+            "is_resolved": q.is_resolved
+        } for q in questions]), 200
+    finally:
+        db.close()
+
+@admin_bp.route('/unanswered/<int:q_id>/resolve', methods=['POST'])
+def resolve_question(q_id):
+    """Mark a question as resolved with a manual answer"""
+    data = request.get_json()
+    manual_answer = data.get('answer')
+    
+    db = SessionLocal()
+    try:
+        question = db.query(UnansweredQuestion).filter(UnansweredQuestion.id == q_id).first()
+        if not question:
+            return jsonify({"error": "Question not found"}), 404
+        
+        question.manual_answer = manual_answer
+        question.is_resolved = True
+        db.commit()
+        return jsonify({"message": "Question resolved"}), 200
+    finally:
+        db.close()
+
+@admin_bp.route('/unanswered/<int:q_id>', methods=['DELETE'])
+def delete_unanswered(q_id):
+    """Delete an unanswered question"""
+    db = SessionLocal()
+    try:
+        question = db.query(UnansweredQuestion).filter(UnansweredQuestion.id == q_id).first()
+        if not question:
+            return jsonify({"error": "Question not found"}), 404
+        
+        db.delete(question)
+        db.commit()
+        return jsonify({"message": "Question deleted"}), 200
+    finally:
+        db.close()
+
+@admin_bp.route('/documents/<path:file_id>', methods=['DELETE'])
+def delete_document(file_id):
+    """Delete all nodes associated with a file_id (UUID) or filename"""
+    try:
+        from qdrant_client.models import Filter, FieldCondition, MatchValue
+        
+        # Ensure collection and indexes exist before searching/filtering
+        _ensure_collection_exists(collection_name)
+        
+        # Filter matching nodes by file_id OR filename
+        delete_filter = Filter(
+            should=[
+                FieldCondition(key="file_id", match=MatchValue(value=file_id)),
+                FieldCondition(key="filename", match=MatchValue(value=file_id)),
+                FieldCondition(key="original_filename", match=MatchValue(value=file_id))
+            ]
+        )
+        
+        qdrant_client.delete(
+            collection_name=collection_name,
+            points_selector=delete_filter
+        )
+        
+        return jsonify({
+            "message": f"Successfully deleted all nodes for: {file_id}",
+            "id": file_id
+        }), 200
+    except Exception as e:
+        logging.error(f"Error deleting document {file_id}: {str(e)}")
+        return jsonify({"error": str(e)}), 500

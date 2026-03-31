@@ -1,5 +1,6 @@
 import os
-import datetime
+from datetime import datetime, timezone, timedelta
+vn_timezone = timezone(timedelta(hours=7))
 
 def save_prompt_to_log(prompt, file_name = ''):
     # Tạo thư mục log nếu chưa tồn tại
@@ -7,7 +8,7 @@ def save_prompt_to_log(prompt, file_name = ''):
     os.makedirs(log_dir, exist_ok=True)
     
     # Tạo tên file theo định dạng YYYYMMDD_HHMMSS.txt
-    timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(vn_timezone).strftime("%Y%m%d_%H%M%S")
     log_filename = file_name or os.path.join(log_dir, f"{timestamp}.txt")
     
     # Ghi prompt vào file

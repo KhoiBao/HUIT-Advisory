@@ -2,7 +2,8 @@ import os
 import uuid
 import logging
 from typing import List, Dict, Tuple, Optional
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+vn_timezone = timezone(timedelta(hours=7))
 import PyPDF2
 from docx import Document
 from docx.oxml.table import CT_Tbl
@@ -405,7 +406,7 @@ def process_file_for_qdrant(
 
             # Create single point with full content
             vector = convert_to_vector(content).tolist()
-            current_time = datetime.utcnow().isoformat()
+            current_time = datetime.now(vn_timezone).isoformat()
 
             point_data = {
                 "id": str(uuid.uuid4()),
@@ -525,7 +526,7 @@ def process_file_for_qdrant(
                 raise ValueError(f"Batch embedding generation failed: {str(e)}")
 
             # Create points with pre-generated embeddings
-            current_time = datetime.utcnow().isoformat()
+            current_time = datetime.now(vn_timezone).isoformat()
 
             for idx, (chunk, vector) in enumerate(zip(chunks, vectors)):
                 try:
