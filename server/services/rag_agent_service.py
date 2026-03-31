@@ -203,7 +203,7 @@ class RAGAgent:
 
         if not filtered_results:
             self.logger.info("query_qdrant: no results above score threshold")
-            return "Không tìm thấy thông tin phù hợp."
+            return None
 
         ranked_results = self._rerank_results(normalized_query, filtered_results, top_k=8)
 
@@ -253,9 +253,10 @@ class RAGAgent:
                         new_q = UnansweredQuestion(question=user_message)
                         db.add(new_q)
                         db.commit()
+                        logging.info(f"📝 Logged unanswered question: {user_message}")
                 finally:
                     db.close()
-            return "Xin lỗi, tôi không tìm thấy thông tin phù hợp để trả lời bạn."
+            return "Xin lỗi, tôi không tìm thấy thông tin phù hợp trong cơ sở dữ liệu để trả lời bạn. Câu hỏi của bạn đã được ghi nhận để quản trị viên cập nhật."
 
         prompt = self.build_prompt(conversation, user_message)
         try:
