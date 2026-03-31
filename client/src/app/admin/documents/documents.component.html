@@ -36,10 +36,6 @@
           <td>{{ doc.title }}</td>
           <td>{{ doc.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
           <td class="actions">
-            <!-- Xoá thực tế cần check point_id hoặc list points của file, ở đây ta có thể filter theo filename để xoá -->
-            <!-- Nhưng endpoint delete hiện tại chỉ nhận point_id. 
-                 Để xoá theo file, có thể cần endpoint mới hoặc dùng search filter.
-                 Tạm thời để demo nút Xoá (disabled hoặc cảnh báo). -->
             <button class="delete-btn" title="Xoá tài liệu" (click)="deleteDocument(doc)">
               <i class="fa-solid fa-trash-can"></i>
             </button>
