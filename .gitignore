@@ -30,3 +30,5 @@ cfg.json
 flask_session
 
 log_prompt
+
+.yarn

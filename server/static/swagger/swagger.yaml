@@ -1,0 +1,580 @@
+openapi: 3.0.3
+info:
+  title: HUIT IT Faculty Chatbot API
+  description: API for chatbot RAG system with Qdrant vector database
+  version: "2.0"
+
+servers:
+  - url: /api
+    description: API base path
+
+tags:
+  - name: Chat
+    description: Chat endpoints
+  - name: Admin - Collections
+    description: Collection management
+  - name: Admin - Data
+    description: Data CRUD operations
+  - name: Admin - Documents
+    description: Document management
+  - name: Admin - Unanswered
+    description: Unanswered questions management
+  - name: Admin - Stats
+    description: Statistics
+
+paths:
+  /chat:
+    post:
+      tags: [Chat]
+      summary: Send message to chatbot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  example: "What is the tuition fee?"
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          description: No message provided
+        "500":
+          description: Internal server error
+
+  /reset-context:
+    post:
+      tags: [Chat]
+      summary: Reset conversation context
+      responses:
+        "200":
+          description: Conversation reset
+
+  /insert-from-url:
+    post:
+      tags: [Chat]
+      summary: Insert knowledge from URL
+      requestBody:
+        required: true
+        content:
+          example:
+            json:
+              url: "https://example.com/page"
+              title: "Page Title"
+              query_selector: ".content"
+      responses:
+        "200":
+          description: Data inserted
+        "400":
+          description: URL is required
+        "500":
+          description: Insert failed
+
+  /crawl:
+    get:
+      tags: [Chat]
+      summary: Crawl sitemap (hardcoded)
+      responses:
+        "200":
+          description: Done
+
+  # ========== ADMIN ENDPOINTS ==========
+
+  /admin/collections:
+    get:
+      tags: [Admin - Collections]
+      summary: List all collections
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collections:
+                    type: array
+                    items:
+                      type: string
+
+  /admin/collections/{collection_name}/info:
+    get:
+      tags: [Admin - Collections]
+      summary: Get collection info
+      parameters:
+        - name: collection_name
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  name:
+                    type: string
+                  vectors_count:
+                    type: integer
+                  points_count:
+                    type: integer
+                  status:
+                    type: string
+
+  /admin/collections/create:
+    post:
+      tags: [Admin - Collections]
+      summary: Create a new collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: "MyCollection"
+                vector_size:
+                  type: integer
+                  default: 1536
+      responses:
+        "201":
+          description: Collection created
+        "400":
+          description: Collection name required
+        "500":
+          description: Error
+
+  /admin/data/insert-url:
+    post:
+      tags: [Admin - Data]
+      summary: Insert data from URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url:
+                  type: string
+                  example: "https://example.com"
+                title:
+                  type: string
+                query_selector:
+                  type: string
+                  default: ".content"
+                collection:
+                  type: string
+      responses:
+        "200":
+          description: Data inserted
+        "400":
+          description: URL required
+        "500":
+          description: Insert failed
+
+  /admin/data/crawl-sitemap:
+    post:
+      tags: [Admin - Data]
+      summary: Crawl and insert from sitemap
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sitemap_url]
+              properties:
+                sitemap_url:
+                  type: string
+                  example: "https://example.com/sitemap.xml"
+                collection:
+                  type: string
+      responses:
+        "202":
+          description: Crawl started
+        "400":
+          description: Sitemap URL required
+        "500":
+          description: Error
+
+  /admin/data/crawl-product:
+    post:
+      tags: [Admin - Data]
+      summary: Crawl and insert product data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [product_url]
+              properties:
+                product_url:
+                  type: string
+                  example: "https://example.com/product/123"
+                collection:
+                  type: string
+      responses:
+        "200":
+          description: Product data inserted
+        "400":
+          description: Product URL required
+        "500":
+          description: Error
+
+  /admin/data/search:
+    post:
+      tags: [Admin - Data]
+      summary: Search data in Qdrant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                  example: "tuition fee"
+                limit:
+                  type: integer
+                  default: 10
+                  minimum: 1
+                  maximum: 100
+                raw_limit:
+                  type: integer
+                  default: 20
+                  minimum: 1
+                  maximum: 200
+                min_dense_score:
+                  type: number
+                  default: 0.15
+                debug:
+                  type: boolean
+                  default: false
+                collection:
+                  type: string
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        score:
+                          type: number
+                        dense_score:
+                          type: number
+                        lexical_score:
+                          type: number
+                        final_score:
+                          type: number
+                        payload:
+                          type: object
+                  count:
+                    type: integer
+        "400":
+          description: Query required
+        "500":
+          description: Search error
+
+  /admin/data/delete/{point_id}:
+    delete:
+      tags: [Admin - Data]
+      summary: Delete a point by ID
+      parameters:
+        - name: point_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: collection
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Point deleted
+        "500":
+          description: Error
+
+  /admin/data/clear:
+    delete:
+      tags: [Admin - Data]
+      summary: Clear all data from collection
+      parameters:
+        - name: collection
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Collection cleared
+        "500":
+          description: Error
+
+  /admin/data/upload-file:
+    post:
+      tags: [Admin - Documents]
+      summary: Upload and process a file
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: "File to upload (pdf, docx, xlsx, txt, csv, md)"
+                title:
+                  type: string
+                  description: "Optional title (default: filename)"
+                tags:
+                  type: string
+                  description: "Optional tags, comma-separated"
+                chunk_size:
+                  type: integer
+                  default: 500
+                  minimum: 100
+                  maximum: 5000
+                  description: Chunk size in characters
+                parsing_mode:
+                  type: string
+                  enum: [chunk, structured, full]
+                  default: chunk
+      responses:
+        "200":
+          description: File uploaded and processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  file_id:
+                    type: string
+                  filename:
+                    type: string
+                  collection:
+                    type: string
+                  parsing_mode:
+                    type: string
+                  processing_stats:
+                    type: object
+                    properties:
+                      content_length:
+                        type: integer
+                      num_chunks:
+                        type: integer
+                      chunk_size_used:
+                        type: integer
+                      avg_chunk_size:
+                        type: number
+                  file_stats:
+                    type: object
+                    properties:
+                      size:
+                        type: integer
+                      size_mb:
+                        type: number
+                      extension:
+                        type: string
+                  upsert_stats:
+                    type: object
+                    properties:
+                      total_points:
+                        type: integer
+                      batches:
+                        type: integer
+                      batch_size:
+                        type: integer
+        "400":
+          description: Validation error
+        "500":
+          description: Internal server error
+
+  /admin/data/upload-file/info:
+    get:
+      tags: [Admin - Documents]
+      summary: Get upload API documentation
+      responses:
+        "200":
+          description: API info
+
+  /admin/documents:
+    get:
+      tags: [Admin - Documents]
+      summary: List all uploaded documents
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        file_id:
+                          type: string
+                        filename:
+                          type: string
+                        title:
+                          type: string
+                        created_at:
+                          type: string
+                          format: date-time
+                  count:
+                    type: integer
+
+  /admin/documents/{file_id}:
+    delete:
+      tags: [Admin - Documents]
+      summary: Delete all nodes for a document
+      parameters:
+        - name: file_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: "file_id, filename, or original_filename"
+      responses:
+        "200":
+          description: Document deleted
+        "500":
+          description: Error
+
+  /admin/unanswered:
+    get:
+      tags: [Admin - Unanswered]
+      summary: List unanswered questions
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                    question:
+                      type: string
+                    timestamp:
+                      type: string
+                      format: date-time
+                    is_meaningless:
+                      type: boolean
+                    manual_answer:
+                      type: string
+                    is_resolved:
+                      type: boolean
+
+  /admin/unanswered/{q_id}/resolve:
+    post:
+      tags: [Admin - Unanswered]
+      summary: Mark a question as resolved
+      parameters:
+        - name: q_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answer:
+                  type: string
+                  example: "The tuition fee is 15,000,000 VND per semester."
+      responses:
+        "200":
+          description: Question resolved
+        "404":
+          description: Question not found
+
+  /admin/unanswered/{q_id}:
+    delete:
+      tags: [Admin - Unanswered]
+      summary: Delete an unanswered question
+      parameters:
+        - name: q_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Question deleted
+        "404":
+          description: Question not found
+
+  /admin/stats:
+    get:
+      tags: [Admin - Stats]
+      summary: Get collection statistics
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collection:
+                    type: string
+                  points_count:
+                    type: integer
+                  vectors_count:
+                    type: integer
+                  status:
+                    type: string
+                  config:
+                    type: object
+                    properties:
+                      vector_size:
+                        type: integer
+                      distance:
+                        type: string
