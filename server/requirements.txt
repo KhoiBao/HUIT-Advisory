@@ -15,6 +15,7 @@ cycler==0.12.1
 filelock==3.18.0
 Flask==3.1.0
 flask-cors==5.0.1
+flask-swagger-ui==4.11.1
 Flask-Session==0.8.0
 fonttools==4.57.0
 fsspec==2025.3.0
@@ -74,7 +75,6 @@ SQLAlchemy==2.0.40
 sympy==1.13.1
 threadpoolctl==3.6.0
 tokenizers==0.21.1
-torch==2.6.0
 tqdm==4.67.1
 transformers==4.49.0
 typing_extensions==4.12.2

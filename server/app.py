@@ -1,7 +1,8 @@
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
 from flask_session import Session
 from flask_cors import CORS
+from flask_swagger_ui import get_swaggerui_blueprint
 from routes.chat import chat_bp
 from routes.admin import admin_bp
 
@@ -25,6 +26,16 @@ CORS(
     methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"]
 )
+
+# Swagger UI
+SWAGGER_URL = '/docs'
+API_URL = '/static/swagger/swagger.yaml'
+swaggerui_blueprint = get_swaggerui_blueprint(
+    SWAGGER_URL,
+    API_URL,
+    config={'app_name': "HUIT Chatbot API"}
+)
+app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
 
 # Register blueprints with API prefix
 app.register_blueprint(chat_bp, url_prefix='/api')
