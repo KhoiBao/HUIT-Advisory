@@ -1,0 +1,118 @@
+<div class="feedback-admin">
+  <h1><i class="fa-solid fa-star-half-stroke"></i> Đánh giá người dùng</h1>
+  <p class="subtitle">Theo dõi các phản hồi đã gửi từ chatbot học vụ và mức hài lòng theo từng tiêu chí.</p>
+
+  <div *ngIf="loading" class="loading">
+    <i class="fa-solid fa-spinner fa-spin"></i> Đang tải dữ liệu đánh giá...
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+    <button (click)="loadFeedback()" class="retry-btn">Thử lại</button>
+  </div>
+
+  <ng-container *ngIf="!loading && !error">
+    <div class="stats-grid" *ngIf="summary">
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-inbox"></i></div>
+        <div class="stat-info">
+          <h3>Tổng đánh giá</h3>
+          <p class="stat-value">{{ summary.total_feedback }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-ranking-star"></i></div>
+        <div class="stat-info">
+          <h3>Điểm trung bình</h3>
+          <p class="stat-value">{{ formatRating(summary.avg_overall_rating) }}</p>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+        <div class="stat-info">
+          <h3>Phản hồi gần nhất</h3>
+          <p class="stat-value small">{{ summary.latest_submitted_at ? (summary.latest_submitted_at | date:'dd/MM/yyyy HH:mm') : 'Chưa có' }}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rating-summary" *ngIf="summary">
+      <div class="rating-pill">
+        <span>Thời gian phản hồi</span>
+        <strong>{{ formatRating(summary.avg_response_time_rating) }}</strong>
+      </div>
+      <div class="rating-pill">
+        <span>Độ chính xác</span>
+        <strong>{{ formatRating(summary.avg_accuracy_rating) }}</strong>
+      </div>
+      <div class="rating-pill">
+        <span>Độ đáng tin</span>
+        <strong>{{ formatRating(summary.avg_reliability_rating) }}</strong>
+      </div>
+      <div class="rating-pill">
+        <span>Mức độ hữu ích</span>
+        <strong>{{ formatRating(summary.avg_helpfulness_rating) }}</strong>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-header">
+        <div>
+          <h2><i class="fa-solid fa-table-list"></i> Danh sách đánh giá</h2>
+          <p>Hiển thị {{ pageStart }}-{{ pageEnd }} trên tổng {{ pagination.total }} đánh giá.</p>
+        </div>
+        <button class="refresh-btn" (click)="loadFeedback()">
+          <i class="fa-solid fa-rotate"></i> Làm mới
+        </button>
+      </div>
+
+      <div class="table-wrapper" *ngIf="feedbackItems.length > 0; else emptyState">
+        <table>
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Số phản hồi bot</th>
+              <th>Tốc độ</th>
+              <th>Chính xác</th>
+              <th>Đáng tin</th>
+              <th>Hữu ích</th>
+              <th>TB</th>
+              <th>Nhận xét</th>
+              <th>Thời gian</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of feedbackItems; trackBy: trackByFeedbackId">
+              <td>
+                <code>{{ item.feedback_session_id.slice(0, 12) }}</code>
+              </td>
+              <td>{{ item.assistant_response_count }}</td>
+              <td>{{ item.response_time_rating }}</td>
+              <td>{{ item.accuracy_rating }}</td>
+              <td>{{ item.reliability_rating }}</td>
+              <td>{{ item.helpfulness_rating }}</td>
+              <td><strong>{{ item.overall_rating | number:'1.1-2' }}</strong></td>
+              <td class="comment-cell">{{ item.comment || 'Không có nhận xét' }}</td>
+              <td>{{ item.submitted_at ? (item.submitted_at | date:'dd/MM/yyyy HH:mm') : '-' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ng-template #emptyState>
+        <div class="empty-state">
+          <i class="fa-regular fa-face-smile"></i>
+          <p>Chưa có đánh giá nào được gửi lên.</p>
+        </div>
+      </ng-template>
+
+      <div class="pagination">
+        <button (click)="previousPage()" [disabled]="pagination.offset === 0">Trước</button>
+        <span>Trang {{ currentPage }}</span>
+        <button (click)="nextPage()" [disabled]="!pagination.has_more">Sau</button>
+      </div>
+    </div>
+  </ng-container>
+</div>

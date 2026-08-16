@@ -11,6 +11,15 @@
         </div>
       </div>
       <div class="header-actions">
+        <app-chat-feedback
+          [status]="feedbackStatus"
+          [panelOpen]="feedbackPanelOpen"
+          [submitting]="feedbackSubmitting"
+          [submitError]="feedbackSubmitError"
+          (togglePanel)="toggleFeedbackPanel()"
+          (closePanel)="closeFeedbackPanel()"
+          (submitRatings)="submitFeedback($event)"
+        ></app-chat-feedback>
         <button class="icon-btn" (click)="clearChat()" title="Clear chat">
           <i class="fa-solid fa-trash"></i>
         </button>

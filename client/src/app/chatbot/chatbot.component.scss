@@ -304,9 +304,18 @@ td {
 }
 
 .icon-bar{
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.icon-bar app-chat-feedback {
+  display: flex;
+  align-items: center;
 }
 
 .icon-bar .material-symbols-outlined,
@@ -318,17 +327,17 @@ td {
 }
 
 .icon-bar .zoom-ico {
-  position: absolute;
-  right: 45px;
+  position: static;
+  transform: none;
 }
 
 .icon-bar .zoom-ico:hover {
-  transform: scale(1.2) translateY(-50%);
+  transform: scale(1.2);
   color: #fff;
 }
 
 .icon-bar .close-btn:hover {
-  transform: scale(1.2) translateY(-50%);
+  transform: scale(1.2);
   color: #fff;
 }
 

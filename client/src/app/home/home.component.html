@@ -7,6 +7,15 @@
       </div>
       <nav>
         <a routerLink="/admin" class="admin-btn"><i class="fa-solid fa-lock"></i> Admin Portal</a>
+        <app-chat-feedback
+          [status]="feedbackStatus"
+          [panelOpen]="feedbackPanelOpen"
+          [submitting]="feedbackSubmitting"
+          [submitError]="feedbackSubmitError"
+          (togglePanel)="toggleFeedbackPanel()"
+          (closePanel)="closeFeedbackPanel()"
+          (submitRatings)="submitFeedback($event)"
+        ></app-chat-feedback>
       </nav>
     </div>
   </header>
@@ -51,7 +60,7 @@
         </div>
       </div>
 
-      <app-chatbot></app-chatbot>
+      <app-chatbot (feedbackStatusChange)="handleFeedbackStatusChange($event)"></app-chatbot>
     </div>
   </main>
 
