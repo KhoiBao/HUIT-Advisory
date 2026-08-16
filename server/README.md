@@ -42,6 +42,8 @@ Chatbot hiện dùng:
 make app-run
 ```
 
+Target nay chay app bang Gunicorn thay vi Flask dev server, phu hop hon khi ban dung `make simulate-chat` de tao tai dong thoi.
+
 Mặc định app chạy tại:
 
 - `http://127.0.0.1:8087`
@@ -103,6 +105,8 @@ Lệnh này dùng `k6` bắn request vào endpoint chat để sinh metric reques
 ```bash
 make simulate-chat REQUEST_COUNT=500 VUS=50 MAX_DURATION=5m
 ```
+
+Neu app dang chay local tren 1 instance, nen bat dau voi `VUS=5..10` va tang dan. Moi request chat hien tai co the mat 10-30 giay do phai embed, query Qdrant va goi LLM.
 
 Biến hay dùng:
 

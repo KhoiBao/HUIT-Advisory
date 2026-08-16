@@ -3,6 +3,9 @@ SCALER_PORT ?= 8090
 AUTOSCALER_URL ?= http://127.0.0.1:$(SCALER_PORT)
 TARGET_URL ?= http://127.0.0.1:$(APP_PORT)
 NIX_DEVELOP ?= nix develop -c
+APP_WORKERS ?= 1
+APP_THREADS ?= 8
+APP_TIMEOUT ?= 300
 IMAGE_NAME ?= chatbot-rag-server:latest
 SWARM_STACK_FILE ?= docker-stack.yml
 LOAD_TOOL ?= k6
@@ -15,7 +18,7 @@ SERVICE_NAME ?= chatbot-api
 STACK_NAME ?= chatbot
 SCALE_STEP ?= 1
 MIN_REPLICAS ?= 1
-MAX_REPLICAS ?= 5
+MAX_REPLICAS ?= 8
 COOLDOWN_SECONDS ?= 60
 SCALE_REASON ?= manual_override
 FEEDBACK_SEED_SCRIPT ?= loadtest/k6_feedback_seed.js
@@ -29,7 +32,7 @@ REQUEST_TIMEOUT ?= 30s
 
 help:
 	@printf '%s\n' \
-	  'make app-run      # chay Flask app local qua nix develop' \
+	  'make app-run      # chay chatbot local qua gunicorn de test tai' \
 	  'make scale-run    # chay autoscaler service rieng qua nix develop, co log tren terminal' \
 	  'make stack-deploy # build image va deploy chatbot + autoscaler len Swarm' \
 	  'make stack-rm     # go stack Swarm chatbot xuong' \
@@ -39,7 +42,7 @@ help:
 	  'make seed-feedback # dung k6 tao du lieu feedback ngau nhien cho admin'
 
 app-run:
-	PORT=$(APP_PORT) $(NIX_DEVELOP) python app.py
+	PORT=$(APP_PORT) $(NIX_DEVELOP) gunicorn --worker-class gthread --workers $(APP_WORKERS) --threads $(APP_THREADS) --timeout $(APP_TIMEOUT) --bind 0.0.0.0:$(APP_PORT) app:app
 
 scale-run:
 	SCALER_PORT=$(SCALER_PORT) $(NIX_DEVELOP) python autoscaler_app.py

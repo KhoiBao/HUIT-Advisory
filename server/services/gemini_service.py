@@ -20,7 +20,7 @@ class GeminiLLM(LLM):
         contents = [{"parts": [{"text": prompt}]}]
         # Call Gemini API with the specified model
         response = client.models.generate_content(
-            model="gemini-2.5-flash", contents=contents
+            model="gemini-3.5-flash", contents=contents
         )
         usage = response.usage_metadata
         logger.info(
