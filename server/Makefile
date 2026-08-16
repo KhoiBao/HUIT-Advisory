@@ -5,6 +5,11 @@ TARGET_URL ?= http://127.0.0.1:$(APP_PORT)
 NIX_DEVELOP ?= nix develop -c
 IMAGE_NAME ?= chatbot-rag-server:latest
 SWARM_STACK_FILE ?= docker-stack.yml
+LOAD_TOOL ?= k6
+CHATBOT_ENDPOINT ?= /api/chat
+CHATBOT_LOAD_SCRIPT ?= loadtest/k6_chat.js
+PAYLOAD_FILE ?= loadtest/payloads/chat.json
+CHATBOT_MESSAGE ?= Xin chao
 
 SERVICE_NAME ?= chatbot-api
 STACK_NAME ?= chatbot
@@ -13,14 +18,14 @@ MIN_REPLICAS ?= 1
 MAX_REPLICAS ?= 5
 COOLDOWN_SECONDS ?= 60
 SCALE_REASON ?= manual_override
-LOAD_TOOL ?= k6
 FEEDBACK_SEED_SCRIPT ?= loadtest/k6_feedback_seed.js
 FEEDBACK_COUNT ?= 1000
+REQUEST_COUNT ?= 100
 VUS ?= 50
 MAX_DURATION ?= 10m
 REQUEST_TIMEOUT ?= 30s
 
-.PHONY: help app-run scale-run stack-deploy stack-rm scale-up scale-down seed-feedback
+.PHONY: help app-run scale-run stack-deploy stack-rm scale-up scale-down simulate-chat seed-feedback
 
 help:
 	@printf '%s\n' \
@@ -30,6 +35,7 @@ help:
 	  'make stack-rm     # go stack Swarm chatbot xuong' \
 	  'make scale-up     # goi autoscaler service de tang replicas thu cong' \
 	  'make scale-down   # goi autoscaler service de giam replicas thu cong' \
+	  'make simulate-chat # dung k6 tao luong request chat de sinh rate metric' \
 	  'make seed-feedback # dung k6 tao du lieu feedback ngau nhien cho admin'
 
 app-run:
@@ -53,6 +59,17 @@ scale-down:
 	@curl -sS -X POST "$(AUTOSCALER_URL)/alert" \
 		-H "Content-Type: application/json" \
 		-d '{"service_name":"$(SERVICE_NAME)","stack_name":"$(STACK_NAME)","direction":"scale_in","step":"$(SCALE_STEP)","cooldown_seconds":"$(COOLDOWN_SECONDS)","min_replicas":"$(MIN_REPLICAS)","max_replicas":"$(MAX_REPLICAS)","reason":"$(SCALE_REASON)"}'
+
+simulate-chat:
+	TARGET_URL="$(TARGET_URL)" \
+	CHATBOT_ENDPOINT="$(CHATBOT_ENDPOINT)" \
+	REQUEST_COUNT="$(REQUEST_COUNT)" \
+	VUS="$(VUS)" \
+	MAX_DURATION="$(MAX_DURATION)" \
+	REQUEST_TIMEOUT="$(REQUEST_TIMEOUT)" \
+	PAYLOAD_FILE="$(PAYLOAD_FILE)" \
+	CHATBOT_MESSAGE="$(CHATBOT_MESSAGE)" \
+	$(NIX_DEVELOP) $(LOAD_TOOL) run "$(CHATBOT_LOAD_SCRIPT)"
 
 seed-feedback:
 	TARGET_URL="$(TARGET_URL)" \
