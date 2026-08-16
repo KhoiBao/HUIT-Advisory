@@ -8,7 +8,7 @@ SWARM_STACK_FILE ?= docker-stack.yml
 LOAD_TOOL ?= k6
 CHATBOT_ENDPOINT ?= /api/chat
 CHATBOT_LOAD_SCRIPT ?= loadtest/k6_chat.js
-PAYLOAD_FILE ?= loadtest/payloads/chat.json
+PAYLOAD_FILE ?= payloads/chat.json
 CHATBOT_MESSAGE ?= Xin chao
 
 SERVICE_NAME ?= chatbot-api

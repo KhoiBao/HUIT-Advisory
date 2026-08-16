@@ -42,12 +42,17 @@ function randomInt(min, max) {
 }
 
 export const options = {
-    vus: Number.parseInt(__ENV.VUS || '50', 10),
-    iterations: Number.parseInt(__ENV.FEEDBACK_COUNT || '1000', 10),
-    maxDuration: __ENV.MAX_DURATION || '10m',
-    thresholds: {
-        http_req_failed: ['rate<0.05'],
+  scenarios: {
+    default: {
+      executor: 'shared-iterations',
+      vus: Number.parseInt(__ENV.VUS || '50', 10),
+      iterations: Number.parseInt(__ENV.FEEDBACK_COUNT || '1000', 10),
+      maxDuration: __ENV.MAX_DURATION || '10m',
     },
+  },
+  thresholds: {
+    http_req_failed: ['rate<0.05'],
+  },
 };
 
 export default function() {

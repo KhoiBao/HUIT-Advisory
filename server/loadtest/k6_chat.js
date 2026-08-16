@@ -16,9 +16,14 @@ if (__ENV.PAYLOAD_FILE) {
 const message = __ENV.CHATBOT_MESSAGE || payloadTemplate.message || 'Xin chao';
 
 export const options = {
-  vus,
-  iterations,
-  maxDuration,
+  scenarios: {
+    default: {
+      executor: 'shared-iterations',
+      vus,
+      iterations,
+      maxDuration,
+    },
+  },
   thresholds: {
     http_req_failed: ['rate<0.20'],
   },
