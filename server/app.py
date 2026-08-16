@@ -6,6 +6,7 @@ from flask import Flask, jsonify, send_from_directory, request, g, session, curr
 from flask_session import Session
 from flask_cors import CORS
 from flask_swagger_ui import get_swaggerui_blueprint
+from redis import Redis
 from logging_utils import attach_rotating_file_handler, attach_stream_handler
 from services.metrics_service import (
     HTTP_REQUEST_DURATION_SECONDS,
@@ -18,13 +19,15 @@ from routes.chat import chat_bp
 from routes.admin import admin_bp
 
 app = Flask(__name__)
-app.secret_key = os.urandom(24)
-app.config['SESSION_TYPE'] = 'filesystem'
-app.config['SESSION_FILE_DIR'] = './flask_session/'
+app.secret_key = os.getenv('CHATBOT_SECRET_KEY', 'local-dev-chatbot-session-secret')
+app.config['SESSION_TYPE'] = 'redis'
+app.config['SESSION_REDIS'] = Redis.from_url(os.getenv('REDIS_URL', 'redis://localhost:6379/0'))
+app.config['SESSION_KEY_PREFIX'] = 'chatbot:session:'
 app.config['SESSION_PERMANENT'] = False
 app.config['SESSION_USE_SIGNER'] = True
 app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SECURE'] = os.getenv('SESSION_COOKIE_SECURE', 'false').strip().lower() in {'1', 'true', 'yes', 'on'}
 from database import init_db
 Session(app)
 init_db()

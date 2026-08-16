@@ -1,10 +1,9 @@
-import json
 import logging
-import subprocess
 import threading
 import time
 from datetime import datetime, timezone
 
+import docker
 from logging_utils import build_file_logger
 from services.metrics_service import AUTOSCALER_ALERTS_TOTAL, AUTOSCALER_SCALE_ACTIONS_TOTAL
 
@@ -14,6 +13,7 @@ class SwarmAutoscalerService:
         self.logger = build_file_logger('autoscaler-service', 'autoscaler-service.log', level=logging.INFO, include_stream=True)
         self._last_scaled_at: dict[str, float] = {}
         self._lock = threading.Lock()
+        self._docker_client = docker.DockerClient(base_url='unix:///var/run/docker.sock')
         self.logger.info('SwarmAutoscalerService initialized')
 
     @staticmethod
@@ -27,36 +27,17 @@ class SwarmAutoscalerService:
             return f'{stack_name}_{service_name}'
         return service_name
 
-    def _run_command(self, command: list[str]) -> str:
-        self.logger.info('Running command: %s', ' '.join(command))
+    def _get_service(self, swarm_service_name: str):
         try:
-            result = subprocess.run(command, capture_output=True, text=True, check=False)
-        except FileNotFoundError as exc:
-            self.logger.exception('Command failed because executable was not found')
-            raise RuntimeError('docker CLI is not installed or not available in PATH') from exc
-
-        if result.returncode != 0:
-            error_message = result.stderr.strip() or result.stdout.strip() or 'unknown docker error'
-            self.logger.error('Command failed rc=%s stderr=%s stdout=%s', result.returncode, result.stderr.strip(), result.stdout.strip())
-            raise RuntimeError(error_message)
-
-        return result.stdout.strip()
-
-    def _inspect_service(self, swarm_service_name: str) -> dict:
-        try:
-            output = self._run_command(['docker', 'service', 'inspect', swarm_service_name])
-        except RuntimeError as exc:
-            error_message = str(exc)
-            if 'no such service' in error_message.lower():
-                raise RuntimeError(
-                    f"Docker Swarm service '{swarm_service_name}' does not exist. "
-                    "Deploy the chatbot as a Swarm service first, or pass the correct SERVICE_NAME/STACK_NAME."
-                ) from exc
-            raise
-        inspected = json.loads(output)
-        if not inspected:
-            raise RuntimeError(f'Unable to inspect service: {swarm_service_name}')
-        return inspected[0]
+            return self._docker_client.services.get(swarm_service_name)
+        except docker.errors.NotFound as exc:
+            raise RuntimeError(
+                f"Docker Swarm service '{swarm_service_name}' does not exist. "
+                "Deploy the chatbot as a Swarm service first, or pass the correct SERVICE_NAME/STACK_NAME."
+            ) from exc
+        except docker.errors.DockerException as exc:
+            self.logger.exception('Docker SDK failed to get service %s', swarm_service_name)
+            raise RuntimeError(str(exc)) from exc
 
     @staticmethod
     def _desired_replicas(inspected_service: dict) -> int:
@@ -96,7 +77,9 @@ class SwarmAutoscalerService:
 
     def get_snapshot(self, service_name: str, stack_name: str | None = None) -> dict:
         swarm_service_name = self._normalize_service_name(service_name, stack_name)
-        inspected = self._inspect_service(swarm_service_name)
+        service = self._get_service(swarm_service_name)
+        service.reload()
+        inspected = service.attrs
         replicas = self._desired_replicas(inspected)
         snapshot = {
             'timestamp': datetime.now(timezone.utc).isoformat(),
@@ -190,7 +173,9 @@ class SwarmAutoscalerService:
                 'max_replicas': max_replicas,
             }
 
-        self._run_command(['docker', 'service', 'scale', f'{swarm_service_name}={target_replicas}'])
+        service = self._get_service(swarm_service_name)
+        self.logger.info('Scaling service via Docker SDK service=%s target=%s', swarm_service_name, target_replicas)
+        service.scale(target_replicas)
         after = self.get_snapshot(service_name, stack_name)
         AUTOSCALER_SCALE_ACTIONS_TOTAL.labels(direction=direction, result='scaled').inc()
         self.logger.info(

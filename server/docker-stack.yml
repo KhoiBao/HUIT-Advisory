@@ -3,6 +3,21 @@ configs:
     file: ./cfg.json
 
 services:
+  session-redis:
+    image: redis:7-alpine
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   chatbot-api:
     image: ${IMAGE_NAME:-chatbot-rag-server:latest}
     configs:
@@ -12,6 +27,8 @@ services:
       PORT: '8087'
       CHATBOT_DB_PATH: /app/runtime/chatbot_data.db
       CHATBOT_LOG_DIR: /app/runtime/logs
+      REDIS_URL: redis://session-redis:6379/0
+      CHATBOT_SECRET_KEY: chatbot-swarm-session-secret
     command: gunicorn -w 1 --timeout 300 -b 0.0.0.0:8087 app:app
     ports:
       - target: 8087
@@ -35,7 +52,7 @@ services:
     environment:
       SCALER_PORT: '8090'
       CHATBOT_LOG_DIR: /app/runtime/logs
-    command: gunicorn -w 1 -b 0.0.0.0:8090 autoscaler_app:app
+    command: gunicorn -w 1 --timeout 300 -b 0.0.0.0:8090 autoscaler_app:app
     ports:
       - target: 8090
         published: 8090
@@ -57,3 +74,4 @@ services:
 volumes:
   chatbot_runtime:
   autoscaler_runtime:
+  redis_data:

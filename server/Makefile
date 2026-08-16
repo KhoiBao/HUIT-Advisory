@@ -1,7 +1,7 @@
 APP_PORT ?= 8087
 SCALER_PORT ?= 8090
-AUTOSCALER_URL ?= http://localhost:$(SCALER_PORT)
-TARGET_URL ?= http://localhost:$(APP_PORT)
+AUTOSCALER_URL ?= http://127.0.0.1:$(SCALER_PORT)
+TARGET_URL ?= http://127.0.0.1:$(APP_PORT)
 NIX_DEVELOP ?= nix develop -c
 IMAGE_NAME ?= chatbot-rag-server:latest
 SWARM_STACK_FILE ?= docker-stack.yml
