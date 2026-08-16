@@ -14,6 +14,8 @@ import { SearchComponent } from './admin/search/search.component';
 import { ChatbotComponent } from './chatbot/chatbot.component';
 import { DocumentsComponent } from './admin/documents/documents.component';
 import { UnansweredQuestionsComponent } from './admin/unanswered/unanswered.component';
+import { ChatFeedbackComponent } from './chat-feedback/chat-feedback.component';
+import { FeedbackComponent } from './admin/feedback/feedback.component';
 
 @NgModule({
   declarations: [
@@ -22,6 +24,7 @@ import { UnansweredQuestionsComponent } from './admin/unanswered/unanswered.comp
     ChatComponent,
     AdminComponent,
     DashboardComponent,
+    FeedbackComponent,
     DataUploadComponent,
     SearchComponent,
     DocumentsComponent,
@@ -33,7 +36,8 @@ import { UnansweredQuestionsComponent } from './admin/unanswered/unanswered.comp
     FormsModule,
     ReactiveFormsModule,
     HttpClientModule,
-    ChatbotComponent
+    ChatbotComponent,
+    ChatFeedbackComponent
   ],
   providers: [],
   bootstrap: [AppComponent]

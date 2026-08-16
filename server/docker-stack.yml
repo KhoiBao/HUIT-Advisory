@@ -1,0 +1,77 @@
+configs:
+  chatbot_cfg:
+    file: ./cfg.json
+
+services:
+  session-redis:
+    image: redis:7-alpine
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - redis_data:/data
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  chatbot-api:
+    image: ${IMAGE_NAME:-chatbot-rag-server:latest}
+    configs:
+      - source: chatbot_cfg
+        target: /app/cfg.json
+    environment:
+      PORT: '8087'
+      CHATBOT_DB_PATH: /app/runtime/chatbot_data.db
+      CHATBOT_LOG_DIR: /app/runtime/logs
+      REDIS_URL: redis://session-redis:6379/0
+      CHATBOT_SECRET_KEY: chatbot-swarm-session-secret
+    command: gunicorn -w 1 --timeout 300 -b 0.0.0.0:8087 app:app
+    ports:
+      - target: 8087
+        published: 8087
+        protocol: tcp
+        mode: ingress
+    volumes:
+      - chatbot_runtime:/app/runtime
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8087/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  swarm-autoscaler:
+    image: ${IMAGE_NAME:-chatbot-rag-server:latest}
+    environment:
+      SCALER_PORT: '8090'
+      CHATBOT_LOG_DIR: /app/runtime/logs
+    command: gunicorn -w 1 --timeout 300 -b 0.0.0.0:8090 autoscaler_app:app
+    ports:
+      - target: 8090
+        published: 8090
+        protocol: tcp
+        mode: ingress
+    volumes:
+      - autoscaler_runtime:/app/runtime
+      - /var/run/docker.sock:/var/run/docker.sock
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:8090/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  chatbot_runtime:
+  autoscaler_runtime:
+  redis_data:

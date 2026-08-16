@@ -16,6 +16,7 @@
             python
             pkgs.python312Packages.pip
             pkgs.python312Packages.virtualenv
+            pkgs.k6
             pkgs.stdenv.cc.cc.lib
             pkgs.zlib
             pkgs.libffi
@@ -32,10 +33,17 @@
 
             source .venv/bin/activate
 
-            # Cài requirements nếu chưa cài
-            if [ ! -f ".venv/.installed" ]; then
+            requirements_hash=$(sha256sum requirements.txt | awk '{print $1}')
+            installed_hash_file=".venv/.requirements.sha256"
+            installed_hash=""
+            if [ -f "$installed_hash_file" ]; then
+              installed_hash=$(cat "$installed_hash_file")
+            fi
+
+            # Cài requirements khi lần đầu hoặc khi requirements.txt thay đổi
+            if [ ! -f ".venv/.installed" ] || [ "$requirements_hash" != "$installed_hash" ]; then
               echo "Installing requirements..."
-              pip install -r requirements.txt && touch .venv/.installed
+              pip install -r requirements.txt && touch .venv/.installed && printf '%s' "$requirements_hash" > "$installed_hash_file"
             fi
 
             export LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib:${pkgs.zlib}/lib:$LD_LIBRARY_PATH

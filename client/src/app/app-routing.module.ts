@@ -8,6 +8,7 @@ import { DataUploadComponent } from './admin/data-upload/data-upload.component';
 import { SearchComponent } from './admin/search/search.component';
 import { DocumentsComponent } from './admin/documents/documents.component';
 import { UnansweredQuestionsComponent } from './admin/unanswered/unanswered.component';
+import { FeedbackComponent } from './admin/feedback/feedback.component';
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -18,6 +19,7 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent },
+      { path: 'feedback', component: FeedbackComponent },
       { path: 'documents', component: DocumentsComponent },
       { path: 'unanswered', component: UnansweredQuestionsComponent },
       { path: 'data-upload', component: DataUploadComponent },

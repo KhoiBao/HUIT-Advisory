@@ -1,0 +1,81 @@
+<div class="feedback-shell" [class.panel-open]="panelOpen">
+  <button
+    class="feedback-bell"
+    type="button"
+    (click)="togglePanel.emit()"
+    [class.has-notification]="(status?.notification_count || 0) > 0"
+    [class.can-review]="status?.eligible_for_feedback && !status?.submitted"
+    title="Đánh giá cuộc trò chuyện"
+  >
+    <i class="fa-solid fa-bell"></i>
+    <span class="notification-badge" *ngIf="(status?.notification_count || 0) > 0">{{ status?.notification_count }}</span>
+  </button>
+
+  <div class="feedback-panel" *ngIf="panelOpen">
+    <div class="panel-header">
+      <div>
+        <h3>Đánh giá chatbot</h3>
+        <p>Giúp cải thiện chất lượng hỗ trợ học vụ cho sinh viên.</p>
+      </div>
+      <button type="button" class="close-btn" (click)="closePanel.emit()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="panel-body" *ngIf="status as currentStatus">
+      <div class="status-card success" *ngIf="currentStatus.submitted">
+        <i class="fa-solid fa-circle-check"></i>
+        <div>
+          <strong>Cảm ơn bạn đã gửi đánh giá.</strong>
+          <p>Phản hồi của bạn đã được ghi nhận cho phiên trò chuyện này.</p>
+        </div>
+      </div>
+
+      <div class="status-card waiting" *ngIf="!currentStatus.submitted && !currentStatus.eligible_for_feedback">
+        <i class="fa-solid fa-hourglass-half"></i>
+        <div>
+          <strong>Chưa đến lúc đánh giá</strong>
+          <p>Bạn cần thêm {{ currentStatus.remaining_until_prompt }} phản hồi từ chatbot để mở form đánh giá.</p>
+        </div>
+      </div>
+
+      <form class="feedback-form" *ngIf="!currentStatus.submitted && currentStatus.eligible_for_feedback" (ngSubmit)="handleSubmit()">
+        <div class="criteria-block" *ngFor="let criterion of criteria">
+          <div class="criteria-text">
+            <strong>{{ criterion.label }}</strong>
+            <p>{{ criterion.description }}</p>
+          </div>
+
+          <div class="star-row">
+            <button
+              *ngFor="let star of [1, 2, 3, 4, 5]"
+              type="button"
+              class="star-btn"
+              [class.filled]="isFilled(criterion.key, star)"
+              (click)="setRating(criterion.key, star)"
+            >
+              <i class="fa-solid fa-star"></i>
+            </button>
+          </div>
+        </div>
+
+        <label class="comment-block" for="feedback-comment">
+          <span>Góp ý thêm</span>
+          <textarea
+            id="feedback-comment"
+            [(ngModel)]="ratings.comment"
+            name="comment"
+            rows="3"
+            placeholder="Nếu muốn, bạn có thể ghi thêm nhận xét về chatbot học vụ."
+          ></textarea>
+        </label>
+
+        <p class="submit-error" *ngIf="submitError">{{ submitError }}</p>
+
+        <button type="submit" class="submit-btn" [disabled]="!canSubmit() || submitting">
+          {{ submitting ? 'Đang gửi...' : 'Gửi đánh giá' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild, ElementRef, AfterViewChecked, ChangeDetec
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { environment } from '../../environments/environment';
 import { marked } from 'marked';
+import { ChatFeedbackPayload, ChatFeedbackService, ChatFeedbackStatus } from '../services/chat-feedback.service';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -24,8 +25,16 @@ export class ChatComponent implements OnInit, AfterViewChecked {
   isLoading: boolean = false;
   apiUrl = environment.apiUrl;
   private shouldScroll = false;
+  feedbackStatus: ChatFeedbackStatus | null = null;
+  feedbackPanelOpen = false;
+  feedbackSubmitting = false;
+  feedbackSubmitError = '';
 
-  constructor(private sanitizer: DomSanitizer, private cdr: ChangeDetectorRef) {
+  constructor(
+    private sanitizer: DomSanitizer,
+    private cdr: ChangeDetectorRef,
+    private chatFeedbackService: ChatFeedbackService,
+  ) {
     // Configure marked for better markdown rendering
     marked.setOptions({
       breaks: true,
@@ -33,7 +42,7 @@ export class ChatComponent implements OnInit, AfterViewChecked {
     });
   }
 
-  ngOnInit() {
+  async ngOnInit() {
     const saved = localStorage.getItem('chatHistory');
     if (saved) {
       try {
@@ -51,6 +60,16 @@ export class ChatComponent implements OnInit, AfterViewChecked {
       }
     } else {
       this.initWelcomeMessage();
+    }
+
+    await this.loadFeedbackStatus();
+  }
+
+  private async loadFeedbackStatus() {
+    try {
+      this.feedbackStatus = await this.chatFeedbackService.getStatus();
+    } catch (error) {
+      console.error('Error loading feedback status:', error);
     }
   }
 
@@ -84,6 +103,9 @@ export class ChatComponent implements OnInit, AfterViewChecked {
     } catch (error) {
       console.error('Error resetting conversation:', error);
     }
+    await this.loadFeedbackStatus();
+    this.feedbackPanelOpen = false;
+    this.feedbackSubmitError = '';
   }
 
   addWelcomeMessage() {
@@ -129,6 +151,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
       }
 
       const data = await response.json();
+      this.feedbackStatus = data.feedback || this.feedbackStatus;
 
       const rawMarkdown = this.extractMarkdown(data.message);
       let htmlContent = await marked.parse(rawMarkdown);
@@ -173,6 +196,39 @@ Hãy đặt câu hỏi của bạn! 😊`;
     this.resetConversation();
     localStorage.removeItem('chatHistory');
     this.addWelcomeMessage();
+  }
+
+  async toggleFeedbackPanel() {
+    this.feedbackPanelOpen = !this.feedbackPanelOpen;
+    this.feedbackSubmitError = '';
+
+    if (this.feedbackPanelOpen && (this.feedbackStatus?.notification_count || 0) > 0) {
+      try {
+        this.feedbackStatus = await this.chatFeedbackService.markNotificationSeen();
+      } catch (error) {
+        console.error('Error marking feedback notification as seen:', error);
+      }
+    }
+  }
+
+  closeFeedbackPanel() {
+    this.feedbackPanelOpen = false;
+    this.feedbackSubmitError = '';
+  }
+
+  async submitFeedback(payload: ChatFeedbackPayload) {
+    this.feedbackSubmitting = true;
+    this.feedbackSubmitError = '';
+
+    try {
+      const result = await this.chatFeedbackService.submitFeedback(payload);
+      this.feedbackStatus = result.status;
+    } catch (error: any) {
+      this.feedbackSubmitError = error?.message || 'Không thể gửi đánh giá. Vui lòng thử lại.';
+    } finally {
+      this.feedbackSubmitting = false;
+      this.cdr.detectChanges();
+    }
   }
   private saveMessages() {
     const toSave = this.messages.map(msg => ({

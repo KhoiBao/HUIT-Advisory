@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+node_modules
+logs
+artifacts
+flask_session
+chatbot_data.db
+cfg.json
+loadtest
+specs
+README.md

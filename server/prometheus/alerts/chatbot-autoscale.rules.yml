@@ -1,0 +1,36 @@
+groups:
+  - name: chatbot-autoscale
+    rules:
+      - alert: ChatbotHighP95LatencyScaleOut
+        expr: histogram_quantile(0.95, sum(rate(chatbot_http_request_duration_seconds_bucket{endpoint="/api/chat",method="POST"}[2m])) by (le)) > 3
+        for: 2m
+        labels:
+          severity: warning
+          autoscale_enabled: "true"
+          autoscale_service_name: "chatbot-api"
+          autoscale_stack_name: "your-stack-name"
+          autoscale_direction: "scale_out"
+          autoscale_step: "1"
+          autoscale_min_replicas: "1"
+          autoscale_max_replicas: "5"
+          autoscale_cooldown_seconds: "120"
+        annotations:
+          summary: "Chatbot latency p95 is above 3 seconds"
+          description: "Scale out chatbot service because p95 latency stayed above 3s for 2 minutes."
+
+      - alert: ChatbotLowTrafficScaleIn
+        expr: sum(rate(chatbot_http_requests_total{endpoint="/api/chat",method="POST",status=~"2..|4..|5.."}[5m])) < 0.05
+        for: 10m
+        labels:
+          severity: info
+          autoscale_enabled: "true"
+          autoscale_service_name: "chatbot-api"
+          autoscale_stack_name: "your-stack-name"
+          autoscale_direction: "scale_in"
+          autoscale_step: "1"
+          autoscale_min_replicas: "1"
+          autoscale_max_replicas: "5"
+          autoscale_cooldown_seconds: "300"
+        annotations:
+          summary: "Chatbot traffic is low"
+          description: "Scale in chatbot service because chat request rate stayed low for 10 minutes."

@@ -1,10 +1,11 @@
-import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, Renderer2, ChangeDetectorRef } from '@angular/core';
+import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, Renderer2, ChangeDetectorRef, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { marked } from 'marked';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { ChatFeedbackService, ChatFeedbackStatus } from '../services/chat-feedback.service';
 
 interface ChatMessage {
   className: 'outgoing' | 'incoming';
@@ -23,18 +24,21 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
 
   @ViewChild('chatbox') chatboxRef!: ElementRef<HTMLUListElement>;
   @ViewChild('chatInput') chatInputRef!: ElementRef<HTMLTextAreaElement>;
+  @Output() feedbackStatusChange = new EventEmitter<ChatFeedbackStatus | null>();
   isChatbotOpen: boolean = false;
   userMessage: string = '';
   chatHistory: ChatMessage[] = [];
   inputInitHeight: number = 0;
   isLoading: boolean = false;
   apiUrl = environment.apiUrl;
+  feedbackStatus: ChatFeedbackStatus | null = null;
 
   constructor(
     private sanitizer: DomSanitizer,
     private renderer: Renderer2,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private chatFeedbackService: ChatFeedbackService,
   ) {
     marked.setOptions({
       breaks: true,
@@ -42,7 +46,7 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
     });
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const savedHistory = localStorage.getItem('chatHistory');
     if (savedHistory) {
       try {
@@ -61,6 +65,18 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
       }
     } else {
       this.initWelcomeMessage();
+    }
+
+    await this.loadFeedbackStatus();
+  }
+
+  private async loadFeedbackStatus(): Promise<void> {
+    try {
+      this.feedbackStatus = await this.chatFeedbackService.getStatus();
+      this.feedbackStatusChange.emit(this.feedbackStatus);
+      this.cdr.detectChanges();
+    } catch (error) {
+      console.error('Error loading feedback status:', error);
     }
   }
 
@@ -100,6 +116,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
     }
     localStorage.removeItem('chatHistory');
     this.initWelcomeMessage();
+    await this.loadFeedbackStatus();
   }
 
   toggleChatbot(): void {
@@ -171,6 +188,9 @@ Hãy đặt câu hỏi của bạn! 😊`;
       }
 
       const data = await response.json();
+      this.feedbackStatus = data.feedback || this.feedbackStatus;
+      this.feedbackStatusChange.emit(this.feedbackStatus);
+      this.cdr.detectChanges();
 
       const rawMarkdown = this.extractMarkdown(data.message);
       let htmlContent = await marked.parse(rawMarkdown);

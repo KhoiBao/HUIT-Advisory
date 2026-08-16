@@ -9,6 +9,7 @@ import { Component } from '@angular/core';
 export class AdminComponent {
   navItems = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: 'fa-solid fa-chart-line' },
+    { path: '/admin/feedback', label: 'Feedback', icon: 'fa-solid fa-star-half-stroke' },
     { path: '/admin/documents', label: 'Documents', icon: 'fa-solid fa-file-invoice' },
     { path: '/admin/unanswered', label: 'Missing Answers', icon: 'fa-solid fa-circle-question' },
     { path: '/admin/data-upload', label: 'Upload Data', icon: 'fa-solid fa-upload' },
