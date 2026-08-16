@@ -1,10 +1,11 @@
 import json
 import logging
 import os
-import subprocess
 import time
 import uuid
 from datetime import datetime, timezone
+
+import docker
 from logging_utils import build_file_logger
 
 
@@ -13,6 +14,7 @@ class ScalerService:
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.default_artifact_dir = default_artifact_dir or os.path.join(base_dir, 'artifacts', 'scaler')
         self.logger = build_file_logger('scaler-service', 'scaler-service.log', level=logging.INFO)
+        self._docker_client = docker.DockerClient(base_url=os.getenv('DOCKER_HOST', 'unix:///var/run/docker.sock'))
         self.logger.info('ScalerService initialized artifact_dir=%s', self.default_artifact_dir)
 
     @staticmethod
@@ -30,23 +32,17 @@ class ScalerService:
             return f'{stack_name}_{service_name}'
         return service_name
 
-    @staticmethod
-    def _run_command(command: list[str]) -> str:
-        logger = logging.getLogger('scaler-service')
-        logger.info('Running command: %s', ' '.join(command))
+    def _get_service(self, swarm_service_name: str):
         try:
-            result = subprocess.run(command, capture_output=True, text=True, check=False)
-        except FileNotFoundError as exc:
-            logger.exception('Command failed because executable was not found')
-            raise RuntimeError('docker CLI is not installed or not available in PATH') from exc
-
-        if result.returncode != 0:
-            error_message = result.stderr.strip() or result.stdout.strip() or 'unknown docker error'
-            logger.error('Command failed rc=%s stderr=%s stdout=%s', result.returncode, result.stderr.strip(), result.stdout.strip())
-            raise RuntimeError(error_message)
-
-        logger.info('Command succeeded rc=%s', result.returncode)
-        return result.stdout.strip()
+            return self._docker_client.services.get(swarm_service_name)
+        except docker.errors.NotFound as exc:
+            raise RuntimeError(
+                f"Docker Swarm service '{swarm_service_name}' does not exist. "
+                'Deploy the chatbot as a Swarm service first, or pass the correct SERVICE_NAME/STACK_NAME.'
+            ) from exc
+        except docker.errors.DockerException as exc:
+            logging.getLogger('scaler-service').exception('Docker SDK failed to get service %s', swarm_service_name)
+            raise RuntimeError(str(exc)) from exc
 
     def _ensure_run_dir(self, run_id: str | None = None, artifact_dir: str | None = None):
         resolved_run_id = (run_id or uuid.uuid4().hex[:12]).strip()
@@ -71,28 +67,13 @@ class ScalerService:
             file.write(json.dumps(payload, ensure_ascii=True) + '\n')
 
     def _inspect_service(self, swarm_service_name: str) -> dict:
-        output = self._run_command(['docker', 'service', 'inspect', swarm_service_name])
-        inspected = json.loads(output)
-        if not inspected:
-            raise RuntimeError(f'Unable to inspect service: {swarm_service_name}')
-        return inspected[0]
+        service = self._get_service(swarm_service_name)
+        service.reload()
+        return service.attrs
 
     def _list_service_tasks(self, swarm_service_name: str) -> list[dict]:
-        output = self._run_command([
-            'docker', 'service', 'ps', swarm_service_name,
-            '--no-trunc',
-            '--format', '{{json .}}',
-        ])
-        if not output:
-            return []
-
-        tasks = []
-        for line in output.splitlines():
-            line = line.strip()
-            if not line:
-                continue
-            tasks.append(json.loads(line))
-        return tasks
+        service = self._get_service(swarm_service_name)
+        return service.tasks()
 
     @staticmethod
     def _desired_replicas(inspected_service: dict, tasks: list[dict]) -> int:
@@ -112,6 +93,8 @@ class ScalerService:
         for task in tasks:
             desired_state = (task.get('DesiredState') or '').lower()
             current_state = (task.get('CurrentState') or '').lower()
+            if not current_state:
+                current_state = str(((task.get('Status') or {}).get('State')) or '').lower()
 
             if desired_state == 'running' and current_state.startswith('running'):
                 running_tasks += 1

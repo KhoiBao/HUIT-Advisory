@@ -29,7 +29,7 @@ services:
       CHATBOT_LOG_DIR: /app/runtime/logs
       REDIS_URL: redis://session-redis:6379/0
       CHATBOT_SECRET_KEY: chatbot-swarm-session-secret
-    command: gunicorn -w 1 --timeout 300 -b 0.0.0.0:8087 app:app
+    command: gunicorn --worker-class gthread -w 2 --threads 8 --timeout 300 -b 0.0.0.0:8087 app:app
     ports:
       - target: 8087
         published: 8087
@@ -38,14 +38,17 @@ services:
     volumes:
       - chatbot_runtime:/app/runtime
     deploy:
-      replicas: 1
+      replicas: 4
       restart_policy:
-        condition: on-failure
+        condition: any
+        delay: 5s
+      update_config:
+        order: start-first
     healthcheck:
       test: ['CMD', 'curl', '-f', 'http://localhost:8087/health']
       interval: 30s
-      timeout: 10s
-      retries: 3
+      timeout: 30s
+      retries: 5
 
   swarm-autoscaler:
     image: ${IMAGE_NAME:-chatbot-rag-server:latest}
