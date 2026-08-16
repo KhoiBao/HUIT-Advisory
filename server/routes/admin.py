@@ -13,6 +13,7 @@ from services.file_service import (
     MAX_CHUNK_SIZE,
     DEFAULT_CHUNK_SIZE
 )
+from services.scaler_service import ScalerService
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct, PayloadSchemaType
 import logging
@@ -25,6 +26,7 @@ from database import SessionLocal, UnansweredQuestion
 logging.basicConfig(level=logging.INFO)
 
 admin_bp = Blueprint('admin', __name__)
+scaler_service = ScalerService()
 
 # Initialize Qdrant client with extended timeout
 qdrant_client = QdrantClient(
@@ -849,6 +851,101 @@ def delete_unanswered(q_id):
     finally:
         db.close()
 
+
+@admin_bp.route('/feedback', methods=['GET'])
+def list_feedback():
+    db = SessionLocal()
+    limit = max(1, min(_to_int(request.args.get('limit'), 20), 200))
+    offset = max(0, _to_int(request.args.get('offset'), 0))
+
+    try:
+        feedback_query = db.query(ChatSessionFeedback)
+        total = feedback_query.count()
+        feedback_items = (
+            feedback_query
+            .order_by(ChatSessionFeedback.submitted_at.desc(), ChatSessionFeedback.id.desc())
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
+
+        summary_row = db.query(
+            func.count(ChatSessionFeedback.id),
+            func.avg(ChatSessionFeedback.response_time_rating),
+            func.avg(ChatSessionFeedback.accuracy_rating),
+            func.avg(ChatSessionFeedback.reliability_rating),
+            func.avg(ChatSessionFeedback.helpfulness_rating),
+            func.max(ChatSessionFeedback.submitted_at),
+        ).one()
+
+        total_feedback, avg_response_time, avg_accuracy, avg_reliability, avg_helpfulness, latest_submitted_at = summary_row
+        avg_values = [value for value in [avg_response_time, avg_accuracy, avg_reliability, avg_helpfulness] if value is not None]
+        avg_overall = round(sum(avg_values) / len(avg_values), 2) if avg_values else None
+
+        return jsonify({
+            'items': [_feedback_to_dict(item) for item in feedback_items],
+            'summary': {
+                'total_feedback': int(total_feedback or 0),
+                'avg_response_time_rating': round(avg_response_time, 2) if avg_response_time is not None else None,
+                'avg_accuracy_rating': round(avg_accuracy, 2) if avg_accuracy is not None else None,
+                'avg_reliability_rating': round(avg_reliability, 2) if avg_reliability is not None else None,
+                'avg_helpfulness_rating': round(avg_helpfulness, 2) if avg_helpfulness is not None else None,
+                'avg_overall_rating': avg_overall,
+                'latest_submitted_at': latest_submitted_at.isoformat() if latest_submitted_at else None,
+            },
+            'pagination': {
+                'limit': limit,
+                'offset': offset,
+                'total': total,
+                'has_more': offset + limit < total,
+            },
+        }), 200
+    except Exception as e:
+        logging.error(f"Error listing feedback: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        db.close()
+
+
+@admin_bp.route('/feedback/mock', methods=['POST'])
+def create_mock_feedback():
+    data = request.get_json(silent=True) or {}
+    db = SessionLocal()
+
+    try:
+        response_time_rating = _normalize_rating(data.get('response_time_rating'), random.randint(1, 5))
+        accuracy_rating = _normalize_rating(data.get('accuracy_rating'), random.randint(1, 5))
+        reliability_rating = _normalize_rating(data.get('reliability_rating'), random.randint(1, 5))
+        helpfulness_rating = _normalize_rating(data.get('helpfulness_rating'), random.randint(1, 5))
+
+        feedback = ChatSessionFeedback(
+            feedback_session_id=(data.get('feedback_session_id') or uuid.uuid4().hex),
+            assistant_response_count=max(5, _to_int(data.get('assistant_response_count'), random.randint(5, 12))),
+            response_time_rating=response_time_rating,
+            accuracy_rating=accuracy_rating,
+            reliability_rating=reliability_rating,
+            helpfulness_rating=helpfulness_rating,
+            comment=(data.get('comment') or '').strip() or None,
+            submitted_at=datetime.now(vn_timezone),
+        )
+        db.add(feedback)
+        db.commit()
+        db.refresh(feedback)
+
+        return jsonify({
+            'message': 'Mock feedback created',
+            'item': _feedback_to_dict(feedback),
+        }), 201
+    except ValueError as e:
+        db.rollback()
+        return jsonify({'error': str(e)}), 400
+    except Exception as e:
+        db.rollback()
+        logging.error(f"Error creating mock feedback: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+    finally:
+        db.close()
+
 @admin_bp.route('/documents/<path:file_id>', methods=['DELETE'])
 def delete_document(file_id):
     """Delete all nodes associated with a file_id (UUID) or filename"""
@@ -879,3 +976,131 @@ def delete_document(file_id):
     except Exception as e:
         logging.error(f"Error deleting document {file_id}: {str(e)}")
         return jsonify({"error": str(e)}), 500
+
+
+@admin_bp.route('/scaler/snapshot', methods=['GET'])
+def scaler_snapshot():
+    service_name = request.args.get('service_name', '').strip()
+    stack_name = request.args.get('stack_name', '').strip()
+
+    if not service_name:
+        return _error_response('service_name is required')
+
+    try:
+        snapshot = scaler_service.get_replica_snapshot(service_name, stack_name or None)
+        return jsonify({
+            'success': True,
+            'snapshot': snapshot,
+        }), 200
+    except ValueError as e:
+        return _error_response(str(e), 400)
+    except Exception as e:
+        logging.error(f"Scaler snapshot error: {str(e)}")
+        return _error_response(str(e), 500)
+
+
+@admin_bp.route('/scaler/baseline', methods=['POST'])
+def scaler_baseline():
+    data = request.get_json(silent=True) or {}
+    service_name = (data.get('service_name') or '').strip()
+    stack_name = (data.get('stack_name') or '').strip()
+    run_id = (data.get('run_id') or '').strip() or None
+    artifact_dir = (data.get('artifact_dir') or '').strip() or None
+    metadata = data.get('metadata') or {}
+
+    if not service_name:
+        return _error_response('service_name is required')
+
+    try:
+        baseline = scaler_service.capture_baseline(
+            service_name=service_name,
+            stack_name=stack_name or None,
+            run_id=run_id,
+            artifact_dir=artifact_dir,
+            metadata=metadata,
+        )
+        return jsonify({
+            'success': True,
+            'baseline': baseline,
+        }), 200
+    except ValueError as e:
+        return _error_response(str(e), 400)
+    except Exception as e:
+        logging.error(f"Scaler baseline error: {str(e)}")
+        return _error_response(str(e), 500)
+
+
+@admin_bp.route('/scaler/verify-scale-out', methods=['POST'])
+def scaler_verify_scale_out():
+    data = request.get_json(silent=True) or {}
+    service_name = (data.get('service_name') or '').strip()
+    stack_name = (data.get('stack_name') or '').strip()
+    run_id = (data.get('run_id') or '').strip() or None
+    artifact_dir = (data.get('artifact_dir') or '').strip() or None
+    baseline_replicas = _to_int(data.get('baseline_replicas'), None)
+    expected_scale_out_replicas = _to_int(data.get('expected_scale_out_replicas'), None)
+    wait_timeout = _to_float(data.get('wait_timeout'), 180.0)
+    poll_interval = _to_float(data.get('poll_interval'), 5.0)
+
+    if not service_name:
+        return _error_response('service_name is required')
+
+    try:
+        verdict = scaler_service.verify_scale_out(
+            service_name=service_name,
+            stack_name=stack_name or None,
+            run_id=run_id,
+            artifact_dir=artifact_dir,
+            baseline_replicas=baseline_replicas,
+            expected_scale_out_replicas=expected_scale_out_replicas,
+            wait_timeout=wait_timeout,
+            poll_interval=poll_interval,
+        )
+        status_code = 200 if verdict['verdict'] == 'PASS' else 409
+        return jsonify({
+            'success': verdict['verdict'] == 'PASS',
+            'result': verdict,
+        }), status_code
+    except ValueError as e:
+        return _error_response(str(e), 400)
+    except Exception as e:
+        logging.error(f"Scaler scale-out verification error: {str(e)}")
+        return _error_response(str(e), 500)
+
+
+@admin_bp.route('/scaler/verify-scale-in', methods=['POST'])
+def scaler_verify_scale_in():
+    data = request.get_json(silent=True) or {}
+    service_name = (data.get('service_name') or '').strip()
+    stack_name = (data.get('stack_name') or '').strip()
+    run_id = (data.get('run_id') or '').strip() or None
+    artifact_dir = (data.get('artifact_dir') or '').strip() or None
+    baseline_replicas = _to_int(data.get('baseline_replicas'), None)
+    expected_scale_in_replicas = _to_int(data.get('expected_scale_in_replicas'), None)
+    wait_timeout = _to_float(data.get('wait_timeout'), 300.0)
+    poll_interval = _to_float(data.get('poll_interval'), 5.0)
+
+    if not service_name:
+        return _error_response('service_name is required')
+
+    try:
+        verdict = scaler_service.verify_scale_in(
+            service_name=service_name,
+            stack_name=stack_name or None,
+            run_id=run_id,
+            artifact_dir=artifact_dir,
+            baseline_replicas=baseline_replicas,
+            expected_scale_in_replicas=expected_scale_in_replicas,
+            wait_timeout=wait_timeout,
+            poll_interval=poll_interval,
+        )
+        status_code = 200 if verdict['verdict'] == 'PASS' else 409
+        return jsonify({
+            'success': verdict['verdict'] == 'PASS',
+            'result': verdict,
+        }), status_code
+    except ValueError as e:
+        return _error_response(str(e), 400)
+    except Exception as e:
+        logging.error(f"Scaler scale-in verification error: {str(e)}")
+        return _error_response(str(e), 500)
