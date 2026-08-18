@@ -16,12 +16,16 @@ from services.file_service import (
 from services.scaler_service import ScalerService
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct, PayloadSchemaType
+from sqlalchemy import func
+from datetime import datetime
 import logging
 import os
+import random
 import tempfile
 import re
 import time
-from database import SessionLocal, UnansweredQuestion
+import uuid
+from database import ChatSessionFeedback, SessionLocal, UnansweredQuestion, vn_timezone
 
 logging.basicConfig(level=logging.INFO)
 
@@ -89,6 +93,36 @@ def _to_bool(value, default: bool = False) -> bool:
     if value is None:
         return default
     return bool(value)
+
+
+def _normalize_rating(value, default: int) -> int:
+    rating = _to_int(value, default)
+    if rating < 1 or rating > 5:
+        raise ValueError('rating must be between 1 and 5')
+    return rating
+
+
+def _feedback_to_dict(item: ChatSessionFeedback) -> dict:
+    avg_values = [
+        item.response_time_rating,
+        item.accuracy_rating,
+        item.reliability_rating,
+        item.helpfulness_rating,
+    ]
+    overall_rating = round(sum(avg_values) / len(avg_values), 2) if avg_values else None
+
+    return {
+        'id': item.id,
+        'feedback_session_id': item.feedback_session_id,
+        'assistant_response_count': item.assistant_response_count,
+        'response_time_rating': item.response_time_rating,
+        'accuracy_rating': item.accuracy_rating,
+        'reliability_rating': item.reliability_rating,
+        'helpfulness_rating': item.helpfulness_rating,
+        'overall_rating': overall_rating,
+        'comment': item.comment,
+        'submitted_at': item.submitted_at.isoformat() if item.submitted_at else None,
+    }
 
 
 def _ensure_collection_exists(target_collection: str, points_data: list = None):

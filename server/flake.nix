@@ -16,6 +16,7 @@
             python
             pkgs.python312Packages.pip
             pkgs.python312Packages.virtualenv
+            pkgs.docker
             pkgs.k6
             pkgs.stdenv.cc.cc.lib
             pkgs.zlib
