@@ -97,8 +97,8 @@ def insert_from_url_route():
     return jsonify({"message": f"Data inserted successfully from URL: {url}"}), 200
 
 
-@chat_bp.route('/crawl')
-def crawl():
-    crawl_sitemap_and_insert(
-        "https://tinhocngoisao.com/sitemap.xml", qdrant_client, collection_name)
-    return ""
+#@chat_bp.route('/crawl')
+#def crawl():
+#    crawl_sitemap_and_insert(
+#        "", qdrant_client, collection_name)
+#    return ""
