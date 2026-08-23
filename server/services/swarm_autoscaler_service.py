@@ -1,4 +1,6 @@
 import logging
+import os
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -13,8 +15,18 @@ class SwarmAutoscalerService:
         self.logger = build_file_logger('autoscaler-service', 'autoscaler-service.log', level=logging.INFO, include_stream=True)
         self._last_scaled_at: dict[str, float] = {}
         self._lock = threading.Lock()
-        self._docker_client = docker.DockerClient(base_url='unix:///var/run/docker.sock')
+        self.__docker_client = None
         self.logger.info('SwarmAutoscalerService initialized')
+
+    @property
+    def _docker_client(self):
+        if self.__docker_client is None:
+            if sys.platform == 'win32':
+                default_url = 'npipe:////./pipe/docker_engine'
+            else:
+                default_url = 'unix:///var/run/docker.sock'
+            self.__docker_client = docker.DockerClient(base_url=os.getenv('DOCKER_HOST', default_url))
+        return self.__docker_client
 
     @staticmethod
     def _normalize_service_name(service_name: str, stack_name: str | None = None) -> str:
