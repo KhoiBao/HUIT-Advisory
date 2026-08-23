@@ -15,7 +15,16 @@ from services.file_service import (
 )
 from services.scaler_service import ScalerService
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, VectorParams, PointStruct, PayloadSchemaType
+from qdrant_client.models import (
+    Distance,
+    VectorParams,
+    PointStruct,
+    PayloadSchemaType,
+    Filter,
+    FieldCondition,
+    MatchValue,
+    FilterSelector,
+)
 from sqlalchemy import func
 from datetime import datetime
 import logging
@@ -175,6 +184,30 @@ def _ensure_collection_exists(target_collection: str, points_data: list = None):
             else:
                 # Log the FULL error for debugging
                 logging.error(f"❌ FAILED to create index for '{field_name}': {str(idx_error)}")
+
+# xóa trùng node field khi upload tài liệu
+def _delete_duplicate_file_points(target_collection: str, filename: str) -> int:
+    """Delete points of a previously uploaded file with the same filename."""
+    duplicate_filter = Filter(
+        must=[FieldCondition(key="filename", match=MatchValue(value=filename))]
+    )
+
+    existing = qdrant_client.count(
+        collection_name=target_collection,
+        count_filter=duplicate_filter,
+        exact=True,
+    )
+    old_count = existing.count
+    if old_count == 0:
+        return 0
+
+    qdrant_client.delete(
+        collection_name=target_collection,
+        points_selector=FilterSelector(filter=duplicate_filter),
+        wait=True,
+    )
+    logging.info(f"Removed {old_count} existing points for duplicated file '{filename}'")
+    return old_count
 
 
 def _upsert_points_in_batches(target_collection: str, points_data: list, batch_size: int):
@@ -685,6 +718,13 @@ def upload_file():
         except Exception:
             logging.exception("Failed to ensure target collection exists")
             return _error_response("Failed to prepare collection for upload", 500)
+
+        # ===== 6.5 REMOVE DUPLICATE POINTS (SAME FILENAME) =====
+        try:
+            duplicates_removed = _delete_duplicate_file_points(target_collection, filename)
+        except Exception:
+            logging.exception("Failed to remove duplicate points before upload")
+            return _error_response("Failed to clean up duplicated data in Qdrant", 500)
         
         # ===== 7. BATCH UPSERT TO QDRANT =====
         total_points = len(points_data)
@@ -713,7 +753,8 @@ def upload_file():
             "upsert_stats": {
                 "total_points": total_points,
                 "batches": num_batches,
-                "batch_size": batch_size  # Use dynamic batch_size
+                "batch_size": batch_size,  # Use dynamic batch_size
+                "duplicates_removed": duplicates_removed
             }
         }
         
