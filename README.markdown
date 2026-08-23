@@ -8,10 +8,10 @@ Dự án được thực hiện bởi nhóm học viên Khoa Công nghệ Thông
 
 ## Giới thiệu
 
-Dự án tập trung vào việc xây dựng một chatbot hỗ trợ chăm sóc khách hàng tự động, tận dụng trí tuệ nhân tạo (AI) và xử lý ngôn ngữ tự nhiên (NLP) để cải thiện hiệu suất làm việc và nâng cao trải nghiệm người dùng. Chatbot được thiết kế để triển khai trên website (ví dụ: `https://tinhocngoisao.com/` trong môi trường thử nghiệm), giúp nhận diện ý định khách hàng, xử lý các câu hỏi thường gặp và cung cấp thông tin nhanh chóng.
+Dự án tập trung vào việc xây dựng một chatbot hỗ trợ sinh viên, tận dụng trí tuệ nhân tạo (AI) và xử lý ngôn ngữ tự nhiên (NLP) để cải thiện hiệu suất làm việc và nâng cao trải nghiệm người dùng. Chatbot được thiết kế để triển khai trên nền tảng nội bộ (localhost) nhằm mục đích nghiên cứu, thử nghiệm, giúp xử lý các câu hỏi thường gặp và cung cấp thông tin nhanh chóng.
 
 ### Mục tiêu
-- Tự động hóa quy trình hỗ trợ khách hàng, giảm tải công việc cho nhân viên chăm sóc khách hàng.
+- Tự động hóa quy trình vấn đáp sinh viên, giảm tải công việc cho nhân viên phòng công tác sinh viên.
 - Cung cấp phản hồi chính xác, nhanh chóng và phù hợp ngữ cảnh dựa trên dữ liệu thực tế.
 - Tích hợp chatbot vào nền tảng web để tối ưu hóa trải nghiệm người dùng.
 
@@ -133,18 +133,37 @@ Quy trình hoạt động:
 
 1. **Chọn client** (nếu chưa thực hiện):
   
-   - Trên **Windows/Linux**:
-     ```bash
-     cd client
+      Trên **Windows/Linux**:
+      ```bash
+      cd client
      ```
 
 2. **Chạy ứng dụng**:
    ```bash
    ng serve
    ```
+Để khởi chạy server:
 
-3. **Truy cập giao diện**:
-   - Mở trình duyệt và nhập `http://localhost:5000` để sử dụng chatbot qua giao diện web.
+1. **Chọn server**:
+  
+   Trên **Windows/Linux**:
+      ```bash
+      cd server
+     ```
+
+2. **Kích hoạt môi trường ảo (nếu chưa thực hiện)**:
+   
+   ```bash
+   venv\Scripts\activate
+   ```
+3. **Chạy ứng dụng**:
+   
+   ```bash
+   python app.py
+   ```
+
+4. **Truy cập giao diện**:
+   - Mở trình duyệt và nhập `http://localhost:4200` để sử dụng chatbot qua giao diện web.
 
 
 > **Phải chạy cả backend và frontend và có file cfg.json thì website mới hoạt động**

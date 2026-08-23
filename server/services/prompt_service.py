@@ -47,7 +47,7 @@ SECTION B: ADDITIONAL INSTRUCTIONS
 
     if retrieved_text:
         retrieved_section = f"""
-SECTION C: RETRIEVED SHOP DATA
+SECTION C: RETRIEVED DATA
 Dưới đây là dữ liệu đã được truy xuất từ Qdrant liên quan đến câu hỏi:
 {retrieved_text}
 """
@@ -71,7 +71,7 @@ SECTION E: USER'S LATEST QUESTION
     # SECTION F: Task Instructions
     task_instructions = """
 SECTION F: TASK INSTRUCTIONS
-1. For every query, first call the tool QdrantQuery to retrieve additional shop data.
+1. For every query, first call the tool QdrantQuery to retrieve additional data.
 2. To call the tool, include ONLY the following in your response and stop:
    Action: QdrantQuery
    Action Input: "<appropriate query based on the user's question in Vietnamese>"
