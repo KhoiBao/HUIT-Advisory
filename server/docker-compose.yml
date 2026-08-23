@@ -29,7 +29,12 @@ services:
     volumes:
       - ./promtail/promtail-config.yml:/etc/promtail/config.yml
       - ./logs:/var/log/flask
+      - /var/run/docker.sock:/var/run/docker.sock
   grafana:
     image: grafana/grafana
     ports:
       - 3000:3000
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
