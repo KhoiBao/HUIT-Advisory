@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import sys
 import time
 import uuid
 from datetime import datetime, timezone
@@ -14,8 +15,18 @@ class ScalerService:
         base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.default_artifact_dir = default_artifact_dir or os.path.join(base_dir, 'artifacts', 'scaler')
         self.logger = build_file_logger('scaler-service', 'scaler-service.log', level=logging.INFO)
-        self._docker_client = docker.DockerClient(base_url=os.getenv('DOCKER_HOST', 'unix:///var/run/docker.sock'))
+        self.__docker_client = None
         self.logger.info('ScalerService initialized artifact_dir=%s', self.default_artifact_dir)
+
+    @property
+    def _docker_client(self):
+        if self.__docker_client is None:
+            if sys.platform == 'win32':
+                default_url = 'npipe:////./pipe/docker_engine'
+            else:
+                default_url = 'unix:///var/run/docker.sock'
+            self.__docker_client = docker.DockerClient(base_url=os.getenv('DOCKER_HOST', default_url))
+        return self.__docker_client
 
     @staticmethod
     def _timestamp() -> str:
