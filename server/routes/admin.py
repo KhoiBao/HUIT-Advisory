@@ -186,20 +186,11 @@ def _ensure_collection_exists(target_collection: str, points_data: list = None):
                 logging.error(f"❌ FAILED to create index for '{field_name}': {str(idx_error)}")
 
 # xóa trùng node field khi upload tài liệu
-def _delete_duplicate_file_points(target_collection: str, points_data: list) -> int:
-    """Delete existing points sharing identifier fields with the incoming upload."""
-    payload = points_data[0]["payload"]
-
-    conditions = [
-        FieldCondition(key="filename", match=MatchValue(value=payload["filename"]))
-    ]
-    original_filename = payload.get("original_filename")
-    if original_filename and original_filename != payload["filename"]:
-        conditions.append(
-            FieldCondition(key="original_filename", match=MatchValue(value=original_filename))
-        )
-
-    duplicate_filter = Filter(should=conditions)
+def _delete_duplicate_file_points(target_collection: str, filename: str) -> int:
+    """Delete points of a previously uploaded file with the same filename."""
+    duplicate_filter = Filter(
+        must=[FieldCondition(key="filename", match=MatchValue(value=filename))]
+    )
 
     existing = qdrant_client.count(
         collection_name=target_collection,
@@ -215,7 +206,7 @@ def _delete_duplicate_file_points(target_collection: str, points_data: list) -> 
         points_selector=FilterSelector(filter=duplicate_filter),
         wait=True,
     )
-    logging.info(f"🗑️ Removed {old_count} existing points matching duplicated fields of '{payload['filename']}'")
+    logging.info(f"Removed {old_count} existing points for duplicated file '{filename}'")
     return old_count
 
 
@@ -728,9 +719,9 @@ def upload_file():
             logging.exception("Failed to ensure target collection exists")
             return _error_response("Failed to prepare collection for upload", 500)
 
-        # ===== 6.5 REMOVE DUPLICATE POINTS (SAME IDENTIFIER FIELDS) =====
+        # ===== 6.5 REMOVE DUPLICATE POINTS (SAME FILENAME) =====
         try:
-            duplicates_removed = _delete_duplicate_file_points(target_collection, points_data)
+            duplicates_removed = _delete_duplicate_file_points(target_collection, filename)
         except Exception:
             logging.exception("Failed to remove duplicate points before upload")
             return _error_response("Failed to clean up duplicated data in Qdrant", 500)
