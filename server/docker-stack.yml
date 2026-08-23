@@ -1,6 +1,12 @@
 configs:
   chatbot_cfg:
     file: ./cfg.json
+  prometheus_stack_cfg:
+    file: ./prometheus/prometheus.stack.yml
+  prometheus_stack_rules:
+    file: ./prometheus/alerts/chatbot-autoscale.stack.rules.yml
+  alertmanager_stack_cfg:
+    file: ./alertmanager/alertmanager.stack.yml
 
 services:
   session-redis:
@@ -73,6 +79,38 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+
+  prometheus:
+    image: prom/prometheus:latest
+    configs:
+      - source: prometheus_stack_cfg
+        target: /etc/prometheus/prometheus.yml
+      - source: prometheus_stack_rules
+        target: /etc/prometheus/alerts/chatbot-autoscale.rules.yml
+    ports:
+      - target: 9090
+        published: 9090
+        protocol: tcp
+        mode: ingress
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    configs:
+      - source: alertmanager_stack_cfg
+        target: /etc/alertmanager/alertmanager.yml
+    ports:
+      - target: 9093
+        published: 9093
+        protocol: tcp
+        mode: ingress
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
 
 volumes:
   chatbot_runtime:
