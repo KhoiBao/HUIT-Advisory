@@ -6,6 +6,8 @@ NIX_DEVELOP ?= nix develop -c
 APP_WORKERS ?= 1
 APP_THREADS ?= 8
 APP_TIMEOUT ?= 300
+REDIS_PORT ?= 6379
+REDIS_URL ?= redis://127.0.0.1:$(REDIS_PORT)/0
 IMAGE_NAME ?= chatbot-rag-server:latest
 SWARM_STACK_FILE ?= docker-stack.yml
 LOAD_TOOL ?= k6
@@ -42,7 +44,8 @@ help:
 	  'make seed-feedback # dung k6 tao du lieu feedback ngau nhien cho admin'
 
 app-run:
-	PORT=$(APP_PORT) $(NIX_DEVELOP) gunicorn --worker-class gthread --workers $(APP_WORKERS) --threads $(APP_THREADS) --timeout $(APP_TIMEOUT) --bind 0.0.0.0:$(APP_PORT) app:app
+	REDIS_PORT=$(REDIS_PORT) docker compose up -d --wait session-redis
+	REDIS_URL=$(REDIS_URL) PORT=$(APP_PORT) $(NIX_DEVELOP) gunicorn --worker-class gthread --workers $(APP_WORKERS) --threads $(APP_THREADS) --timeout $(APP_TIMEOUT) --bind 0.0.0.0:$(APP_PORT) app:app
 
 scale-run:
 	SCALER_PORT=$(SCALER_PORT) $(NIX_DEVELOP) python autoscaler_app.py
