@@ -42,7 +42,7 @@ class RAGAgent:
             agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
             # verbose=True,
             handle_parsing_errors=True,
-            max_iterations=10
+            max_iterations=5 # reduce max iterations to avoid long loops
         )
 
     @staticmethod
@@ -193,7 +193,7 @@ class RAGAgent:
         search_response = self.qdrant_client.query_points(
             collection_name=self.collection_name,
             query=query_vector.tolist(),
-            limit=50
+            limit=20
         )
         results = search_response.points if hasattr(search_response, "points") else search_response
 
@@ -223,7 +223,7 @@ class RAGAgent:
 
             # Tăng giới hạn preview cho LLM vì giờ ta có nhiều ngữ cảnh hơn
             preview = text.replace("\n", " ").strip()
-            preview = preview[:2000] + ("..." if len(preview) > 2000 else "")
+            preview = preview[:1000] + ("..." if len(preview) > 1000 else "")
             section_info = f" | section: {section}" if section else ""
 
             response_lines.append(
@@ -234,6 +234,21 @@ class RAGAgent:
         self.logger.info("query_qdrant: %s raw hits, %s filtered hits, %s reranked hits", len(results), len(filtered_results), len(ranked_results))
         return res_final
 
+    def _get_top_dense_score(self, query: str) -> float:
+        """Lấy dense score cao nhất từ kết quả search (dùng để quyết định có log unanswered hay không)."""
+        normalized_query = query.lower().strip()
+        query_vector = convert_to_vector(normalized_query)
+        search_response = self.qdrant_client.query_points(
+            collection_name=self.collection_name,
+            query=query_vector.tolist(),
+            limit=5
+        )
+        results = search_response.points if hasattr(search_response, "points") else search_response
+        if not results:
+            return 0.0
+        scores = [float(getattr(doc, "score", 0.0) or 0.0) for doc in results]
+        return max(scores) if scores else 0.0
+
     def generate_response(self, user_message: str, conversation: list):
         """
         Xử lý đồng tham chiếu + tạo prompt + chạy LLM.
@@ -242,8 +257,12 @@ class RAGAgent:
         # (This is a simplified approach, usually the Agent decides when to call the tool)
         search_res = self.query_qdrant(user_message)
         
-        if search_res is None:
-            # Document not found, log the question if it's meaningful
+        # Kiểm tra top dense score để quyết định có đủ tin cậy trả lời hay không
+        MIN_DENSE_THRESHOLD = 0.35
+        top_dense_score = self._get_top_dense_score(user_message)
+        
+        if search_res is None or top_dense_score < MIN_DENSE_THRESHOLD:
+            # Document not found or low confidence, log the question if it's meaningful
             if self.llm.is_meaningful(user_message):
                 from database import SessionLocal, UnansweredQuestion
                 db = SessionLocal()
@@ -253,7 +272,10 @@ class RAGAgent:
                         new_q = UnansweredQuestion(question=user_message)
                         db.add(new_q)
                         db.commit()
-                        logging.info(f"📝 Logged unanswered question: {user_message}")
+                        logging.info(f"📝 Logged unanswered question (top_dense={top_dense_score:.3f}): {user_message}")
+                except Exception as e:
+                    logging.error(f"Failed to log unanswered question: {e}")
+                    db.rollback()
                 finally:
                     db.close()
             return "Xin lỗi, tôi không tìm thấy thông tin phù hợp trong cơ sở dữ liệu để trả lời bạn. Câu hỏi của bạn đã được ghi nhận để quản trị viên cập nhật."
