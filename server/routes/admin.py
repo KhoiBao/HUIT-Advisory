@@ -39,7 +39,7 @@ from database import ChatSessionFeedback, SessionLocal, UnansweredQuestion, vn_t
 logging.basicConfig(level=logging.INFO)
 
 admin_bp = Blueprint('admin', __name__)
-scaler_service = ScalerService()
+scaler_service = None
 
 # Initialize Qdrant client with extended timeout
 qdrant_client = QdrantClient(
@@ -85,6 +85,13 @@ def _to_int(value, default: int) -> int:
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def _get_scaler_service() -> ScalerService:
+    global scaler_service
+    if scaler_service is None:
+        scaler_service = ScalerService()
+    return scaler_service
 
 
 def _to_float(value, default: float) -> float:
@@ -1062,7 +1069,7 @@ def scaler_snapshot():
         return _error_response('service_name is required')
 
     try:
-        snapshot = scaler_service.get_replica_snapshot(service_name, stack_name or None)
+        snapshot = _get_scaler_service().get_replica_snapshot(service_name, stack_name or None)
         return jsonify({
             'success': True,
             'snapshot': snapshot,
@@ -1087,7 +1094,7 @@ def scaler_baseline():
         return _error_response('service_name is required')
 
     try:
-        baseline = scaler_service.capture_baseline(
+        baseline = _get_scaler_service().capture_baseline(
             service_name=service_name,
             stack_name=stack_name or None,
             run_id=run_id,
@@ -1121,7 +1128,7 @@ def scaler_verify_scale_out():
         return _error_response('service_name is required')
 
     try:
-        verdict = scaler_service.verify_scale_out(
+        verdict = _get_scaler_service().verify_scale_out(
             service_name=service_name,
             stack_name=stack_name or None,
             run_id=run_id,
@@ -1159,7 +1166,7 @@ def scaler_verify_scale_in():
         return _error_response('service_name is required')
 
     try:
-        verdict = scaler_service.verify_scale_in(
+        verdict = _get_scaler_service().verify_scale_in(
             service_name=service_name,
             stack_name=stack_name or None,
             run_id=run_id,

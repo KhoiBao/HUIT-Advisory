@@ -34,7 +34,7 @@ help:
 	@printf '%s\n' \
 	  'make app-run      # chay chatbot local qua gunicorn de test tai' \
 	  'make scale-run    # chay autoscaler service rieng qua nix develop, co log tren terminal' \
-	  'make stack-deploy # build image va deploy chatbot + autoscaler len Swarm' \
+	  'make stack-deploy # build image va deploy chatbot + autoscaler + prometheus + alertmanager len Swarm' \
 	  'make stack-rm     # go stack Swarm chatbot xuong' \
 	  'make scale-up     # goi autoscaler service de tang replicas thu cong' \
 	  'make scale-down   # goi autoscaler service de giam replicas thu cong' \

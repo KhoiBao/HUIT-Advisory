@@ -51,6 +51,38 @@ class SwarmAutoscalerService:
             self.logger.exception('Docker SDK failed to get service %s', swarm_service_name)
             raise RuntimeError(str(exc)) from exc
 
+    def _resolve_service(self, service_name: str, stack_name: str | None = None):
+        swarm_service_name = self._normalize_service_name(service_name, stack_name)
+        try:
+            return swarm_service_name, self._get_service(swarm_service_name)
+        except RuntimeError:
+            if stack_name or '_' in service_name:
+                raise
+
+        suffix = f'_{service_name}'
+        try:
+            candidates = [service for service in self._docker_client.services.list() if service.name.endswith(suffix)]
+        except docker.errors.DockerException as exc:
+            self.logger.exception('Docker SDK failed to list services while resolving %s', service_name)
+            raise RuntimeError(str(exc)) from exc
+
+        if len(candidates) == 1:
+            resolved_service = candidates[0]
+            self.logger.info('Resolved bare service name %s to swarm service %s', service_name, resolved_service.name)
+            return resolved_service.name, resolved_service
+
+        if len(candidates) > 1:
+            candidate_names = ', '.join(sorted(service.name for service in candidates))
+            raise RuntimeError(
+                f"Multiple Docker Swarm services match '{service_name}': {candidate_names}. "
+                'Pass stack_name explicitly to disambiguate.'
+            )
+
+        raise RuntimeError(
+            f"Docker Swarm service '{swarm_service_name}' does not exist. "
+            "Deploy the chatbot as a Swarm service first, or pass the correct SERVICE_NAME/STACK_NAME."
+        )
+
     @staticmethod
     def _desired_replicas(inspected_service: dict) -> int:
         mode = (inspected_service.get('Spec') or {}).get('Mode') or {}
@@ -88,8 +120,7 @@ class SwarmAutoscalerService:
         return None
 
     def get_snapshot(self, service_name: str, stack_name: str | None = None) -> dict:
-        swarm_service_name = self._normalize_service_name(service_name, stack_name)
-        service = self._get_service(swarm_service_name)
+        swarm_service_name, service = self._resolve_service(service_name, stack_name)
         service.reload()
         inspected = service.attrs
         replicas = self._desired_replicas(inspected)
