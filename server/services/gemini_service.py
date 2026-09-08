@@ -18,9 +18,16 @@ class GeminiLLM(LLM):
         client = genai.Client(api_key=config["gemini_api_key"])
         # Prepare contents for the API call
         contents = [{"parts": [{"text": prompt}]}]
-        # Call Gemini API with the specified model
+        # Call Gemini API with generation config for deterministic, concise output
+        from google.genai import types
         response = client.models.generate_content(
-            model="gemini-2.5-flash", contents=contents
+            model="gemini-3.5-flash",
+            contents=contents,
+            config=types.GenerateContentConfig(
+                temperature=0.1,
+                max_output_tokens=1024,
+                top_p=0.95,
+            )
         )
         usage = response.usage_metadata
         logger.info(
