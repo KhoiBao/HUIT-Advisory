@@ -54,6 +54,39 @@ def before_request_func():
 
 @app.after_request
 def after_request_func(response):
+    if response.is_streamed:
+        started = g.start_time
+        endpoint = g.metrics_endpoint
+        method = g.metrics_method
+        request_id = g.request_id
+        logger = current_app.logger
+        finished = False
+
+        def record_finished():
+            nonlocal finished
+            if finished:
+                return
+            finished = True
+            duration = time.time() - started
+            HTTP_REQUEST_DURATION_SECONDS.labels(method=method, endpoint=endpoint).observe(duration)
+            HTTP_REQUESTS_TOTAL.labels(method=method, endpoint=endpoint, status=str(response.status_code)).inc()
+            HTTP_REQUESTS_IN_PROGRESS.labels(method=method, endpoint=endpoint).dec()
+            logger.info('[%s] stream closed duration=%.3fs', request_id, duration)
+
+        original = response.response
+
+        def measured_stream():
+            try:
+                yield from original
+            finally:
+                close = getattr(original, 'close', None)
+                if close:
+                    close()
+                record_finished()
+
+        response.response = measured_stream()
+        response.call_on_close(record_finished)
+        return response
     duration = round(time.time() - g.start_time, 3)
     session_id = session.sid if hasattr(session, 'sid') else 'none'
     log_line = f"[{g.request_id}] {request.method} {request.path} {response.status_code} {duration}s sid={session_id}"

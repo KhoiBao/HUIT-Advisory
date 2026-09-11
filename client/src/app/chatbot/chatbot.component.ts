@@ -1,8 +1,7 @@
-import { AfterViewInit, Component, OnInit, ViewChild, ElementRef, Renderer2, ChangeDetectorRef, EventEmitter, Output } from '@angular/core';
+import { AfterViewInit, Component, OnInit, OnDestroy, ViewChild, ElementRef, Renderer2, ChangeDetectorRef, EventEmitter, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { marked } from 'marked';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ChatStreamService, ChatSource } from '../services/chat-stream.service';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { ChatFeedbackService, ChatFeedbackStatus } from '../services/chat-feedback.service';
@@ -10,7 +9,8 @@ import { ChatFeedbackService, ChatFeedbackStatus } from '../services/chat-feedba
 interface ChatMessage {
   className: 'outgoing' | 'incoming';
   content: string;
-  htmlContent?: SafeHtml;
+  htmlContent?: string;
+  sources?: ChatSource[];
 }
 
 @Component({
@@ -20,7 +20,10 @@ interface ChatMessage {
   templateUrl: './chatbot.component.html',
   styleUrls: ['./chatbot.component.scss']
 })
-export class ChatbotComponent implements OnInit, AfterViewInit {
+export class ChatbotComponent implements OnInit, AfterViewInit, OnDestroy {
+
+  private static readonly DISPLAY_CHARS_PER_TICK = 2;
+  private static readonly DISPLAY_INTERVAL_MS = 30;
 
   @ViewChild('chatbox') chatboxRef!: ElementRef<HTMLUListElement>;
   @ViewChild('chatInput') chatInputRef!: ElementRef<HTMLTextAreaElement>;
@@ -31,20 +34,21 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
   inputInitHeight: number = 0;
   isLoading: boolean = false;
   apiUrl = environment.apiUrl;
+  streamStatus = '';
+  private streamController?: AbortController;
+  private displayQueue: Promise<void> = Promise.resolve();
+
+  ngOnDestroy() { this.streamController?.abort(); }
+
   feedbackStatus: ChatFeedbackStatus | null = null;
 
   constructor(
-    private sanitizer: DomSanitizer,
+    private chatStream: ChatStreamService,
     private renderer: Renderer2,
     private router: Router,
     private cdr: ChangeDetectorRef,
     private chatFeedbackService: ChatFeedbackService,
-  ) {
-    marked.setOptions({
-      breaks: true,
-      gfm: true
-    });
-  }
+  ) {}
 
   async ngOnInit(): Promise<void> {
     const savedHistory = localStorage.getItem('chatHistory');
@@ -54,10 +58,9 @@ export class ChatbotComponent implements OnInit, AfterViewInit {
         this.chatHistory = parsed.map((msg: any) => ({
           className: msg.className,
           content: msg.content,
+          sources: msg.sources || [],
           htmlContent: msg.className === 'incoming'
-            ? this.sanitizer.bypassSecurityTrustHtml(
-                msg.htmlContent || this.processMarkdownSync(msg.content)
-              )
+            ? this.processMarkdownSync(msg.content)
             : undefined
         }));
       } catch {
@@ -86,16 +89,13 @@ Hãy đặt câu hỏi của bạn! 😊`;
     this.chatHistory = [{
       className: 'incoming',
       content: welcomeText,
-      htmlContent: this.sanitizer.bypassSecurityTrustHtml(this.processMarkdownSync(welcomeText))
+      htmlContent: this.processMarkdownSync(welcomeText)
     }];
     this.saveChatHistory();
   }
 
   private processMarkdownSync(text: string): string {
-    const rawMarkdown = this.extractMarkdown(text);
-    let htmlContent = marked.parse(rawMarkdown) as string;
-    htmlContent = this.removeWrapperPTags(htmlContent);
-    return this.convertTextToLink(htmlContent);
+    return this.chatStream.render(text);
   }
 
   ngAfterViewInit(): void {
@@ -104,19 +104,31 @@ Hãy đặt câu hỏi của bạn! 😊`;
     }
   }
 
-  async resetConversation(): Promise<void> {
+  async resetConversation(): Promise<boolean> {
+    this.streamController?.abort();
+    this.streamController = undefined;
+    this.isLoading = true;
+    this.streamStatus = 'Đang xóa hội thoại…';
     try {
-      await fetch(`${this.apiUrl}/reset-context`, {
+      const response = await fetch(`${this.apiUrl}/reset-context`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' }
       });
+      if (!response.ok) throw new Error('Reset failed');
+      localStorage.removeItem('chatHistory');
+      this.initWelcomeMessage();
+      await this.loadFeedbackStatus();
+      return true;
     } catch (error) {
       console.error('Error resetting conversation:', error);
+      this.chatHistory.push({ className: 'incoming', content: 'Không thể xóa hội thoại. Vui lòng thử lại.', htmlContent: 'Không thể xóa hội thoại. Vui lòng thử lại.' });
+      return false;
+    } finally {
+      this.isLoading = false;
+      this.streamStatus = '';
+      this.cdr.detectChanges();
     }
-    localStorage.removeItem('chatHistory');
-    this.initWelcomeMessage();
-    await this.loadFeedbackStatus();
   }
 
   toggleChatbot(): void {
@@ -134,6 +146,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
   }
 
   routeChat(): void {
+    this.streamController?.abort();
     this.router.navigate(['/chat']);
   }
 
@@ -175,94 +188,73 @@ Hãy đặt câu hỏi của bạn! 😊`;
   }
 
   async generateResponse(userMessage: string): Promise<void> {
+    const controller = new AbortController();
+    this.streamController = controller;
+    this.displayQueue = Promise.resolve();
+    this.streamStatus = 'Đang tìm tài liệu…';
+    const reply: ChatMessage = {
+      className: 'incoming',
+      content: '', htmlContent: '', sources: []
+    };
+    this.chatHistory.push(reply);
     try {
-      const response = await fetch(`${this.apiUrl}/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ message: userMessage })
+      await this.chatStream.send(userMessage, controller.signal, event => {
+        if (controller.signal.aborted) return;
+        if (event.type === 'status') this.streamStatus = event.message || '';
+        if (event.type === 'sources') reply.sources = event.sources || [];
+        if (event.type === 'delta') {
+          this.queueTextForDisplay(reply, event.text || '', controller.signal);
+          this.streamStatus = '';
+        }
+        if (event.type === 'done') {
+          this.feedbackStatus = event.feedback || this.feedbackStatus;
+          this.feedbackStatusChange.emit(this.feedbackStatus);
+        }
+        this.scrollToBottom();
+        this.cdr.detectChanges();
       });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-      this.feedbackStatus = data.feedback || this.feedbackStatus;
-      this.feedbackStatusChange.emit(this.feedbackStatus);
-      this.cdr.detectChanges();
-
-      const rawMarkdown = this.extractMarkdown(data.message);
-      let htmlContent = await marked.parse(rawMarkdown);
-      htmlContent = this.removeWrapperPTags(htmlContent);
-      htmlContent = this.convertTextToLink(htmlContent);
-
-      this.chatHistory.push({
-        className: 'incoming',
-        content: data.message,
-        htmlContent: this.sanitizer.bypassSecurityTrustHtml(htmlContent)
-      });
+      await this.displayQueue;
       this.saveChatHistory();
-      this.scrollToBottom();
-      this.cdr.detectChanges();
-
     } catch (error: any) {
-      console.error("Error occurred:", error);
-      let errorMessage = "Oops! Có lỗi xảy ra. Vui lòng thử lại.";
-
-      if (error.message.includes("Failed to fetch")) {
-        errorMessage = "Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng hoặc thử lại sau.";
-      } else if (error.message.includes("HTTP error")) {
-        errorMessage = `Oops! Có lỗi xảy ra (${error.message}). Vui lòng thử lại.`;
+      if (!controller.signal.aborted) {
+        await this.displayQueue;
+        reply.content += '\n\n' + (error.message || 'Câu trả lời bị gián đoạn. Vui lòng thử lại.');
+        reply.htmlContent = this.processMarkdownSync(reply.content);
+        this.saveChatHistory();
       }
-
-      this.chatHistory.push({
-        className: 'incoming',
-        content: errorMessage,
-        htmlContent: this.sanitizer.bypassSecurityTrustHtml(`<div class="error">${errorMessage}</div>`)
-      });
-      this.saveChatHistory();
-      this.scrollToBottom();
-      this.cdr.detectChanges();
     } finally {
-      this.isLoading = false;
-      this.cdr.detectChanges();
+      if (this.streamController === controller) {
+        this.isLoading = false;
+        this.streamStatus = '';
+        this.streamController = undefined;
+        this.cdr.detectChanges();
+      }
     }
+  }
+
+  private queueTextForDisplay(reply: ChatMessage, text: string, signal: AbortSignal): void {
+    if (!text) return;
+
+    this.displayQueue = this.displayQueue.then(async () => {
+      const characters = Array.from(text);
+      for (let index = 0; index < characters.length; index += ChatbotComponent.DISPLAY_CHARS_PER_TICK) {
+        if (signal.aborted) return;
+        reply.content += characters.slice(index, index + ChatbotComponent.DISPLAY_CHARS_PER_TICK).join('');
+        reply.htmlContent = this.processMarkdownSync(reply.content);
+        this.scrollToBottom();
+        this.cdr.detectChanges();
+        await new Promise(resolve => setTimeout(resolve, ChatbotComponent.DISPLAY_INTERVAL_MS));
+      }
+    });
   }
 
   private saveChatHistory(): void {
     const toSave = this.chatHistory.map(msg => ({
       className: msg.className,
       content: msg.content,
-      htmlContent: msg.className === 'incoming'
-        ? (msg.htmlContent as any)?.changingThisBreaksApplicationSecurity || ''
-        : undefined
+      sources: msg.sources || []
     }));
     localStorage.setItem('chatHistory', JSON.stringify(toSave));
-  }
-
-  private extractMarkdown(text: string): string {
-    const markdownMatch = text.match(/```markdown\s*([\s\S]*?)```/);
-    if (markdownMatch) {
-      return markdownMatch[1].trim();
-    }
-    return text;
-  }
-
-  private removeWrapperPTags(html: string): string {
-    return html.replace(/<p>(.*?)<\/p>/g, (match, content) => {
-      if (/<(div|ul|ol|table|blockquote|h[1-6]|hr)/.test(content)) {
-        return match;
-      }
-      return content;
-    });
-  }
-
-  private convertTextToLink(text: string): string {
-    const anchorPattern = /<a href="([^"]+)">([^<]+)<\/a>/gi;
-    return text.replace(anchorPattern, function (match, url, innerText) {
-      return `<a href="${url}" target="_blank" style="color: blue; text-decoration: underline;">Tại đây</a>`;
-    });
   }
 
   private scrollToBottom(): void {

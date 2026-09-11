@@ -14,9 +14,14 @@
   </div>
 
   <div *ngIf="!loading && !error" class="documents-list">
+    <div *ngIf="deletingDocumentId" class="deleting-notice" role="status" aria-live="polite">
+      <i class="fa-solid fa-circle-notch fa-spin"></i>
+      Đang xoá tài liệu và dọn các node liên quan. Vui lòng chờ hoàn tất...
+    </div>
+
     <div class="stats-bar">
       <span>Tổng số tệp: <strong>{{ documents.length }}</strong></span>
-      <button (click)="loadDocuments()" class="refresh-btn">
+      <button (click)="loadDocuments()" class="refresh-btn" [disabled]="loading || !!deletingDocumentId">
         <i class="fa-solid fa-rotate"></i> Làm mới
       </button>
     </div>
@@ -36,8 +41,10 @@
           <td>{{ doc.title }}</td>
           <td>{{ doc.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
           <td class="actions">
-            <button class="delete-btn" title="Xoá tài liệu" (click)="deleteDocument(doc)">
-              <i class="fa-solid fa-trash-can"></i>
+            <button class="delete-btn" [disabled]="!!deletingDocumentId" [attr.aria-busy]="deletingDocumentId === doc.file_id"
+              [title]="deletingDocumentId === doc.file_id ? 'Đang xoá tài liệu' : 'Xoá tài liệu'" (click)="deleteDocument(doc)">
+              <i [class]="deletingDocumentId === doc.file_id ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-trash-can'"></i>
+              <span class="sr-only">{{ deletingDocumentId === doc.file_id ? 'Đang xoá' : 'Xoá' }}</span>
             </button>
           </td>
         </tr>

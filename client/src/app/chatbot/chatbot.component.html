@@ -17,17 +17,21 @@
         </header>
         <ul #chatbox class="chatbox">
             <li *ngFor="let chat of chatHistory" [class]="'chat ' + chat.className">
-                <span *ngIf="chat.className === 'incoming'" class="logo-circle">
+                <span *ngIf="chat.className === 'incoming' && chat.content" class="logo-circle">
                     <img src="/assets/images/robot.jpg" alt="icon" width="30" height="30" />
                 </span>
                 <div *ngIf="chat.className === 'outgoing'">{{ chat.content }}</div>
-                <div *ngIf="chat.className === 'incoming'" [innerHTML]="chat.htmlContent"></div>
+                <div *ngIf="chat.className === 'incoming' && chat.content" class="message-content">
+                    <div [innerHTML]="chat.htmlContent"></div>
+                    <small *ngFor="let source of chat.sources">[{{ source.id }}] {{ source.title }}<br></small>
+                </div>
             </li>
-            <li class="chat incoming" *ngIf="isLoading">
+            <li class="chat incoming" *ngIf="isLoading && streamStatus">
                 <span class="logo-circle">
                     <img src="/assets/images/robot.jpg" alt="icon" width="30" height="30" />
                 </span>
                 <div class="typing-indicator">
+                    <small role="status">{{ streamStatus }}</small>
                     <span></span>
                     <span></span>
                     <span></span>

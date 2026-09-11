@@ -1,72 +1,61 @@
-from langchain.llms.base import LLM
 import logging
+import os
 from google import genai
+from google.genai import types
 from services.config_service import config
+from services.prompt_service import SYSTEM_INSTRUCTION
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class GeminiLLM(LLM):
-    """Custom LLM wrapper for Gemini using the genai library."""
+class GeminiLLM:
+    def __init__(self):
+        self.model = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash')
+        self.client = genai.Client(
+            api_key=config['gemini_api_key'],
+            http_options=types.HttpOptions(timeout=120000),
+        )
 
-    @property
-    def _llm_type(self) -> str:
-        return "gemini"
-
-    def call_gemini_api(self, prompt: str) -> str:
-        client = genai.Client(api_key=config["gemini_api_key"])
-        # Prepare contents for the API call
-        contents = [{"parts": [{"text": prompt}]}]
-        # Call Gemini API with generation config for deterministic, concise output
-        from google.genai import types
-        response = client.models.generate_content(
-            model="gemini-3.5-flash",
+    def stream_answer(self, prompt, conversation=()):
+        contents = []
+        for msg in conversation[-8:]:
+            if msg.get('role') not in ('user', 'assistant') or not msg.get('content'):
+                continue
+            contents.append(types.Content(
+                role='user' if msg['role'] == 'user' else 'model',
+                parts=[types.Part(text=msg['content'][:4000])],
+            ))
+        contents.append(types.Content(role='user', parts=[types.Part(text=prompt)]))
+        stream = self.client.models.generate_content_stream(
+            model=self.model,
             contents=contents,
             config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
                 temperature=0.1,
-                max_output_tokens=1024,
-                top_p=0.95,
-            )
+                max_output_tokens=int(os.getenv('CHAT_MAX_OUTPUT_TOKENS', '4096')),
+            ),
         )
-        usage = response.usage_metadata
-        logger.info(
-            f"Tokens - prompt: {usage.prompt_token_count} | "
-            f"response: {usage.candidates_token_count} | "
-            f"total: {usage.total_token_count}"
-        )
-        response_text = response.text
-        logging.info("[Gemini response]: %s", response_text)
-        return response_text
+        try:
+            for chunk in stream:
+                for candidate in chunk.candidates or []:
+                    reason = getattr(candidate, 'finish_reason', None)
+                    if reason and str(getattr(reason, 'value', reason)) not in ('STOP', 'FINISH_REASON_UNSPECIFIED'):
+                        raise RuntimeError(f'Generation did not finish normally: {reason}')
+                    for part in getattr(candidate.content, 'parts', None) or []:
+                        if part.text and not getattr(part, 'thought', False):
+                            yield part.text
+                if chunk.usage_metadata:
+                    logger.info('Gemini model=%s usage=%s', self.model, chunk.usage_metadata)
+        finally:
+            close = getattr(stream, 'close', None)
+            if close:
+                close()
 
-    def _call(self, prompt: str, stop: list = None) -> str:
-        # Use our custom call_gemini_api to obtain the response text.
-        response_text = self.call_gemini_api(prompt)
-        return response_text
+    def call_gemini_api(self, prompt, conversation=()):
+        return ''.join(self.stream_answer(prompt, conversation))
 
-    def is_meaningful(self, text: str) -> bool:
-        """
-        Classifies if a query is meaningful (seeking information) or 
-        just noise (greetings, simple thanks, etc.)
-        """
-        if not text or len(text.strip()) < 3:
-            return False
-            
-        # Heuristic for common Vietnamese greetings
-        common_greetings = ["chào", "hi", "hello", "xin chào", "tạm biệt", "cảm ơn", "thanks", "ok", "được", "ừ"]
-        if text.strip().lower() in common_greetings:
-            return False
-            
-        # Use LLM for more complex classification
-        prompt = f"""
-        Classify if the following user query is a meaningful question seeking information, 
-        or if it is just a greeting, simple acknowledgment, or noise.
-        Query: "{text}"
-        Respond with only 'MEANINGFUL' or 'NOISE'.
-        """
-        response = self.call_gemini_api(prompt).strip().upper()
-        return "MEANINGFUL" in response
-
-    @property
-    def _identifying_params(self):
-        return {"model": "gemini-2.5-flash"}
+    def is_meaningful(self, text):
+        # Unanswered logging must not add another LLM round trip.
+        return len(text.strip()) >= 3 and text.strip().lower() not in {
+            'chào', 'hi', 'hello', 'xin chào', 'cảm ơn', 'thanks', 'ok', 'tạm biệt',
+        }

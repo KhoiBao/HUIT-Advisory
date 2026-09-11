@@ -42,17 +42,21 @@
         </div>
         <div class="message-bubble markdown-content" *ngIf="msg.role === 'assistant'" [innerHTML]="msg.htmlContent">
         </div>
+        <div *ngIf="msg.sources?.length" class="message-sources">
+          <small *ngFor="let source of msg.sources">[{{ source.id }}] {{ source.title }}<br></small>
+        </div>
         <div class="message-time">
           {{ msg.timestamp | date: 'HH:mm' }}
         </div>
       </div>
     </div>
 
-    <div class="message assistant" *ngIf="isLoading">
+    <div class="message assistant" *ngIf="isLoading && streamStatus">
       <div class="message-avatar">
         <i class="fa-solid fa-robot"></i>
       </div>
       <div class="message-content">
+        <small role="status">{{ streamStatus }}</small>
         <div class="message-bubble typing">
           <span></span>
           <span></span>

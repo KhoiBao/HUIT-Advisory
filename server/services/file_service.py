@@ -68,6 +68,13 @@ def read_docx_file(file_path: str) -> str:
                 para = Paragraph(element, doc)
                 text = para.text.strip()
                 if text:
+                    style_name = para.style.name if para.style else ''
+                    if style_name.startswith('Heading '):
+                        try:
+                            level = min(6, max(1, int(style_name.split()[-1])))
+                            text = '#' * level + ' ' + text
+                        except ValueError:
+                            pass
                     content_parts.append(text)
                     para_count += 1
 
@@ -75,12 +82,14 @@ def read_docx_file(file_path: str) -> str:
                 # This is a table
                 table = Table(element, doc)
                 # Extract table content row by row
-                for row in table.rows:
+                for row_index, row in enumerate(table.rows):
                     row_texts = [
-                        cell.text.strip() for cell in row.cells if cell.text.strip()
+                        cell.text.strip().replace('\n', '<br>').replace('|', '\\|') for cell in row.cells
                     ]
                     if row_texts:
-                        content_parts.append(" | ".join(row_texts))
+                        content_parts.append('| ' + ' | '.join(row_texts) + ' |')
+                        if row_index == 0:
+                            content_parts.append('| ' + ' | '.join(['---'] * len(row_texts)) + ' |')
                 table_count += 1
 
         content = "\n".join(content_parts)
@@ -339,9 +348,7 @@ def chunk_text(
         # This ensures NO DATA LOSS between chunks
         if end >= text_length:
             break
-        start = end - overlap
-        if start < 0:
-            start = 0
+        start = max(start + 1, end - min(overlap, (end - start) // 2))
 
     total_chars = sum(len(c) for c in chunks)
     logging.info(
@@ -361,10 +368,10 @@ def process_file_for_qdrant(
     """
     Process file and prepare data for Qdrant insertion
 
-    PRODUCTION-READY with 3 modes:
-    - 'chunk': Split into chunks with overlap (NO DATA LOSS, best for search)
-    - 'structured': Parse hierarchical sections (1., 1.1., etc.) - each section = 1 point
-    - 'full': Save entire document as 1 single point (full text, no splitting)
+    All modes index token-bounded children linked to complete parent text.
+    - 'chunk': heading-aware children with a caller-specified character ceiling
+    - 'structured': hierarchical sections and tables
+    - 'full': one logical document parent, multiple searchable children
 
     Features:
     - Full content extraction (no truncation)
@@ -415,222 +422,30 @@ def process_file_for_qdrant(
         # Generate unique file ID
         file_id = str(uuid.uuid4())
 
-        # Choose processing mode
-        tree_structure = None
-        should_use_chunk_mode = False
-
-        if parsing_mode == "full":
-            # === FULL MODE: Save entire document as 1 point ===
-            logging.info(f"📋 Using FULL mode (entire document as 1 point)...")
-
-            # Initialize points_data list
-            points_data = []
-
-            # Create single point with full content
-            vector = convert_to_vector(content).tolist()
-            current_time = datetime.now(vn_timezone).isoformat()
-
-            point_data = {
-                "id": str(uuid.uuid4()),
-                "vector": vector,
-                "payload": {
-                    "text": content,  # FULL TEXT
-                    "content": content,
-                    "filename": filename,
-                    "file_id": file_id,
-                    "file_type": file_extension,
-                    "mode": "full_document",
-                    "content_length": content_length,
-                    "title": metadata.get("title", filename) if metadata else filename,
-                    # Enhanced metadata
-                    "created_at": current_time,
-                    "embedding_model": MODEL_NAME,
-                    "embedding_dimension": EMBEDDING_DIMENSION,
-                    "word_count": len(content.split()),
-                },
+        from services.document_parser import parse_and_create_points, create_hierarchical_points
+        metadata = dict(metadata or {})
+        metadata['parsing_mode'] = parsing_mode
+        metadata.setdefault('version', file_id)
+        if parsing_mode == 'full':
+            # One logical document, multiple bounded searchable vectors.
+            section = {
+                'uuid': str(uuid.uuid4()), 'title': metadata.get('title') or 'Tài liệu',
+                'section': 'document', 'parent': None, 'parent_section_id': None,
+                'level': 0, 'content': content, 'path': 'document',
             }
-
-            # Add custom metadata
-            if metadata:
-                for key, value in metadata.items():
-                    if key not in point_data["payload"]:
-                        point_data["payload"][key] = value
-
-            points_data.append(point_data)
-
-            stats = {
-                "content_length": content_length,
-                "num_points": 1,
-                "mode": "full_document",
-                "file_id": file_id,
-            }
-
-            logging.info(f"✅ File saved as FULL DOCUMENT: {filename}")
-            logging.info(f"   📊 Stats: {content_length} chars → 1 point (full text)")
-
-            return points_data, file_id, stats, None
-
-        elif parsing_mode == "structured":
-            # === STRUCTURED MODE: Hierarchical parsing ===
-            try:
-                from services.document_parser import parse_and_create_points
-
-                logging.info(
-                    f"📑 Attempting STRUCTURED parsing (hierarchical sections)..."
-                )
-                points_data, tree_structure, stats = parse_and_create_points(
-                    content=content,
-                    filename=filename,
-                    file_id=file_id,
-                    metadata=metadata,
-                )
-
-                # Check if structured parsing found any sections
-                if not points_data or len(points_data) == 0:
-                    logging.warning(f"⚠️ No structured sections found in document")
-                    logging.warning(f"⚠️ Falling back to CHUNK mode...")
-                    should_use_chunk_mode = True
-                else:
-                    logging.info(f"✅ File processed successfully: {filename}")
-                    logging.info(
-                        f"   📊 Stats: {content_length} chars → {
-                            stats['num_sections']
-                        } sections (max level: {stats['max_level']})"
-                    )
-                    return points_data, file_id, stats, tree_structure
-
-            except Exception as e:
-                logging.error(f"❌ Structured parsing failed: {str(e)}")
-                logging.warning(f"⚠️ Falling back to CHUNK mode...")
-                should_use_chunk_mode = True
-
-        if parsing_mode == "chunk" or should_use_chunk_mode:
-            # === CHUNK MODE: Flat chunking (default or fallback) ===
-            logging.info(
-                f"✂️ Using CHUNK mode (flat chunking with size={chunk_size})..."
-            )
-
-            # DEBUG: Check content before chunking
-            logging.info(
-                f"🔍 DEBUG: Content length before chunking = {len(content)} chars"
-            )
-            logging.info(f"🔍 DEBUG: First 200 chars: {content[:200]}")
-
-            # Chunk the text with user-specified chunk_size
-            chunks = chunk_text(content, chunk_size=chunk_size, overlap=CHUNK_OVERLAP)
-
-            # DEBUG: Check chunks result
-            logging.info(f"🔍 DEBUG: chunk_text() returned {len(chunks)} chunks")
-            if chunks:
-                logging.info(f"🔍 DEBUG: First chunk length = {len(chunks[0])} chars")
-                logging.info(f"🔍 DEBUG: Last chunk length = {len(chunks[-1])} chars")
-
-            if not chunks:
-                raise ValueError("Failed to create chunks from file content")
-
-            num_chunks = len(chunks)
-            logging.info(f"✓ Created {num_chunks} chunks")
-
-            # Create merged chunks for context window (window_size=1)
-            logging.info(f"🔗 Creating merged chunks with context window...")
-            merged_chunks = _create_merged_chunks(chunks, window_size=1)
-            logging.info(f"✓ Created {len(merged_chunks)} merged chunks")
-
-            # Prepare points for Qdrant
-            points_data = []
-
-            # BATCH EMBEDDING GENERATION (300% faster than sequential)
-            # Use original chunks for embedding (more focused), merged_text for retrieval context
-            logging.info(
-                f"🔢 Generating embeddings for {num_chunks} chunks in batches..."
-            )
-            try:
-                vectors = convert_to_vectors_batch(
-                    chunks, batch_size=32, show_progress=True
-                )
-                logging.info(f"✓ Generated {len(vectors)} embeddings")
-            except Exception as e:
-                logging.error(f"Failed to generate embeddings: {str(e)}")
-                raise ValueError(f"Batch embedding generation failed: {str(e)}")
-
-            # Create points with pre-generated embeddings
-            current_time = datetime.now(vn_timezone).isoformat()
-
-            for idx, (chunk, vector) in enumerate(zip(chunks, vectors)):
-                try:
-                    merged_chunk = merged_chunks[idx]
-                    # Prepare payload with comprehensive metadata + merged context
-                    payload = {
-                        "text": chunk,
-                        "merged_text": merged_chunk["merged_text"],  # Pre-merged context
-                        "content": chunk,
-                        "filename": filename,
-                        "file_id": file_id,
-                        "file_type": file_extension,
-                        "chunk_index": idx,
-                        "total_chunks": num_chunks,
-                        "chunk_size": len(chunk),
-                        "merge_window": merged_chunk["merge_window"],  # e.g., "2-4"
-                        "original_chunk_index": merged_chunk["original_chunk_index"],
-                        "title": metadata.get("title", filename)
-                        if metadata
-                        else filename,
-                        "has_overlap": True,
-                        "overlap_size": CHUNK_OVERLAP,
-                        # Enhanced metadata
-                        "created_at": current_time,
-                        "embedding_model": MODEL_NAME,
-                        "embedding_dimension": EMBEDDING_DIMENSION,
-                        "content_length": len(chunk),
-                        "word_count": len(chunk.split()),
-                    }
-
-                    # Add custom metadata
-                    if metadata:
-                        for key, value in metadata.items():
-                            if key not in payload:
-                                payload[key] = value
-
-                    # Create point with UUID
-                    point_data = {
-                        "id": str(uuid.uuid4()),  # Unique ID for each chunk
-                        "vector": vector,
-                        "payload": payload,
-                    }
-
-                    points_data.append(point_data)
-
-                except Exception as e:
-                    logging.error(f"Failed to process chunk {idx}: {str(e)}")
-                    raise ValueError(f"Point creation failed for chunk {idx}: {str(e)}")
-
-            logging.info(f"🔍 DEBUG: Final points_data length = {len(points_data)}")
-            # Prepare statistics
-            stats = {
-                "content_length": content_length,
-                "num_chunks": num_chunks,
-                "chunk_size_used": chunk_size,
-                "avg_chunk_size": round(sum(len(c) for c in chunks) / num_chunks, 2),
-                "file_id": file_id,
-                "structure": "flat",
-            }
-
-            logging.info(f"✅ File processed successfully: {filename}")
-            logging.info(
-                f"   📊 Stats: {content_length} chars → {num_chunks} chunks (avg {
-                    stats['avg_chunk_size']
-                } chars/chunk)"
-            )
-
-            return points_data, file_id, stats, None
-
-    except ValueError as ve:
-        logging.error(f"❌ Validation error: {str(ve)}")
+            points = create_hierarchical_points([section], filename, file_id, metadata)
+            stats = {'content_length': len(content), 'num_points': len(points),
+                     'num_sections': 1, 'mode': 'full_document', 'schema_version': 2}
+            return points, file_id, stats, None
+        if parsing_mode not in ('chunk', 'structured'):
+            raise ValueError('Unsupported parsing mode')
+        points, tree, stats = parse_and_create_points(
+            content, filename, file_id, metadata,
+            max_chars=validate_chunk_size(chunk_size) if parsing_mode == 'chunk' else 5000)
+        return points, file_id, stats, tree if parsing_mode == 'structured' else None
+    except Exception:
+        logging.exception('File processing failed: %s', filename)
         raise
-    except Exception as e:
-        error_msg = f"Failed to process file '{filename}': {str(e)}"
-        logging.error(f"❌ {error_msg}")
-        raise ValueError(error_msg)
 
 
 def validate_file_size(file) -> bool:

@@ -12,6 +12,49 @@ model = SentenceTransformer('sentence-transformers/distiluse-base-multilingual-c
 MODEL_NAME = 'distiluse-base-multilingual-cased-v1'
 EMBEDDING_DIMENSION = 512
 
+
+def split_embedding_text(text: str, prefix: str = '', max_chars: int = 5000) -> List[str]:
+    """Split original text using tokenizer offsets, never silently truncate it.
+
+    Payload keeps original whitespace/table rows; prefix is embedded with each
+    child but stored separately. Oversized rows split into ordered children.
+    """
+    tokenizer = model.tokenizer
+    special = tokenizer.num_special_tokens_to_add(pair=False)
+    prefix_count = len(tokenizer.encode(prefix, add_special_tokens=False))
+    capacity = max(8, model.max_seq_length - special - prefix_count - 4)
+    if prefix_count + special + 8 > model.max_seq_length:
+        raise ValueError('Embedding title is too long')
+    chunks = []
+    start = 0
+    while start < len(text):
+        # Bound tokenizer work per child instead of repeatedly tokenizing the
+        # entire remaining document (quadratic on large uploads).
+        remaining = text[start:start + max_chars]
+        encoded = tokenizer(remaining, add_special_tokens=False, return_offsets_mapping=True)
+        offsets = encoded['offset_mapping']
+        if not offsets:
+            if remaining.strip():
+                chunks.append(remaining)
+            break
+        end = min(len(remaining), max_chars)
+        if len(offsets) > capacity:
+            end = min(end, offsets[capacity][0])
+        end = max(1, end)
+        if end < len(remaining):
+            boundary = remaining.rfind('\n', end // 2, end)
+            if boundary >= 0:
+                end = boundary + 1
+        part = remaining[:end]
+        if part.strip():
+            # Token boundaries can change when prefix and text are concatenated.
+            while len(tokenizer.encode(prefix + part, add_special_tokens=True)) > model.max_seq_length:
+                end = max(1, end - max(1, end // 10))
+                part = remaining[:end]
+            chunks.append(part)
+        start += end
+    return chunks
+
 def convert_to_vector(message: str) -> np.ndarray:
     """
     Convert single text to vector embedding

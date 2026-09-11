@@ -6,6 +6,8 @@ NIX_DEVELOP ?= nix develop -c
 APP_WORKERS ?= 1
 APP_THREADS ?= 8
 APP_TIMEOUT ?= 300
+REDIS_PORT ?= 6379
+REDIS_URL ?= redis://127.0.0.1:$(REDIS_PORT)/0
 IMAGE_NAME ?= chatbot-rag-server:latest
 SWARM_STACK_FILE ?= docker-stack.yml
 LOAD_TOOL ?= k6
@@ -13,6 +15,14 @@ CHATBOT_ENDPOINT ?= /api/chat
 CHATBOT_LOAD_SCRIPT ?= loadtest/k6_chat.js
 PAYLOAD_FILE ?= payloads/chat.json
 CHATBOT_MESSAGE ?= Xin chao
+EVAL_DATASET ?= evaluation_queries_50.csv
+EVAL_ANNOTATIONS ?=
+EVAL_K ?= 5
+EVAL_OUTPUT ?= evaluation_full_results.json
+EVAL_DELAY ?= 2
+# BERTScore can download model weights; clear this variable to enable it.
+EVAL_BERTSCORE ?= --skip-bertscore
+EVAL_ANNOTATIONS_ARG = $(if $(EVAL_ANNOTATIONS),--annotations "$(EVAL_ANNOTATIONS)",)
 
 SERVICE_NAME ?= chatbot-api
 STACK_NAME ?= chatbot
@@ -28,7 +38,22 @@ VUS ?= 50
 MAX_DURATION ?= 10m
 REQUEST_TIMEOUT ?= 30s
 
-.PHONY: help app-run scale-run stack-deploy stack-rm scale-up scale-down simulate-chat seed-feedback
+.PHONY: help app-run scale-run stack-deploy stack-rm scale-up scale-down simulate-chat seed-feedback test-chat test-evaluation eval-retrieval eval-generation eval-full
+
+test-chat:
+	$(NIX_DEVELOP) python -m unittest discover -s tests -v
+
+test-evaluation:
+	$(NIX_DEVELOP) python -m unittest discover -s tests -p 'test_evaluation.py' -v
+
+eval-retrieval:
+	$(NIX_DEVELOP) python evaluate_retrieval.py --dataset "$(EVAL_DATASET)" $(EVAL_ANNOTATIONS_ARG) --k "$(EVAL_K)" --output "$(EVAL_OUTPUT)"
+
+eval-generation:
+	$(NIX_DEVELOP) python evaluate_generation.py --dataset "$(EVAL_DATASET)" $(EVAL_ANNOTATIONS_ARG) --output "$(EVAL_OUTPUT)" --delay "$(EVAL_DELAY)" $(EVAL_BERTSCORE)
+
+eval-full:
+	$(NIX_DEVELOP) python evaluate.py --dataset "$(EVAL_DATASET)" $(EVAL_ANNOTATIONS_ARG) --k "$(EVAL_K)" --output "$(EVAL_OUTPUT)" --delay "$(EVAL_DELAY)" $(EVAL_BERTSCORE)
 
 help:
 	@printf '%s\n' \
@@ -39,10 +64,15 @@ help:
 	  'make scale-up     # goi autoscaler service de tang replicas thu cong' \
 	  'make scale-down   # goi autoscaler service de giam replicas thu cong' \
 	  'make simulate-chat # dung k6 tao luong request chat de sinh rate metric' \
-	  'make seed-feedback # dung k6 tao du lieu feedback ngau nhien cho admin'
+	  'make seed-feedback # dung k6 tao du lieu feedback ngau nhien cho admin' \
+	  'make test-evaluation # chay test evaluator offline' \
+	  'make eval-retrieval # danh gia retrieval theo dataset' \
+	  'make eval-generation # danh gia generation theo dataset' \
+	  'make eval-full      # danh gia retrieval + generation'
 
 app-run:
-	PORT=$(APP_PORT) $(NIX_DEVELOP) gunicorn --worker-class gthread --workers $(APP_WORKERS) --threads $(APP_THREADS) --timeout $(APP_TIMEOUT) --bind 0.0.0.0:$(APP_PORT) app:app
+	REDIS_PORT=$(REDIS_PORT) docker compose up -d --wait session-redis
+	REDIS_URL=$(REDIS_URL) PORT=$(APP_PORT) $(NIX_DEVELOP) gunicorn --worker-class gthread --workers $(APP_WORKERS) --threads $(APP_THREADS) --timeout $(APP_TIMEOUT) --bind 0.0.0.0:$(APP_PORT) app:app
 
 scale-run:
 	SCALER_PORT=$(SCALER_PORT) $(NIX_DEVELOP) python autoscaler_app.py

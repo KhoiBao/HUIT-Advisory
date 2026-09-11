@@ -172,7 +172,13 @@ def _ensure_collection_exists(target_collection: str, points_data: list = None):
         ("embedding_model", PayloadSchemaType.KEYWORD),
         ("tags", PayloadSchemaType.KEYWORD),
         ("chunk_index", PayloadSchemaType.INTEGER),
-        ("section", PayloadSchemaType.KEYWORD)
+        ("section", PayloadSchemaType.KEYWORD),
+        ("section_id", PayloadSchemaType.KEYWORD),
+        ("parent_section_id", PayloadSchemaType.KEYWORD),
+        ("program", PayloadSchemaType.KEYWORD),
+        ("cohort", PayloadSchemaType.KEYWORD),
+        ("curriculum_year", PayloadSchemaType.INTEGER),
+        ("issued_year", PayloadSchemaType.INTEGER)
     ]
     
     for field_name, schema_type in fields_to_index:
@@ -584,7 +590,7 @@ def upload_file():
     Request (multipart/form-data):
         - file: File object (REQUIRED)
         - title: Optional title (default: filename)
-        - collection: Ignored (collection is fixed by server config)
+        - collection: Optional target collection (default: configured collection)
         - tags: Optional tags (comma-separated)
         - chunk_size: Optional chunk size 100-5000 (default: 500)
     
@@ -646,13 +652,36 @@ def upload_file():
         
         # ===== 2. GET AND VALIDATE PARAMETERS =====
         title = request.form.get('title', '').strip()
-        target_collection = collection_name
+        target_collection = request.form.get('collection', '').strip() or collection_name
         tags = request.form.get('tags', '').strip()
         parsing_mode = request.form.get('parsing_mode', 'chunk').strip()  # 'chunk', 'structured', or 'full'
-
-        requested_collection = request.form.get('collection', '').strip()
-        if requested_collection and requested_collection != collection_name:
-            logging.warning("Ignoring form collection override; using configured collection")
+        document_metadata = {}
+        program = request.form.get('program', '').strip().upper()
+        if program:
+            if program not in ('CNTT', 'ATTT', 'KHDL', 'TTNT'):
+                return _error_response('Invalid program', 400)
+            document_metadata['program'] = program
+        cohort = request.form.get('cohort', '').strip().upper().replace(' ', '')
+        if cohort:
+            if not re.fullmatch(r'K\d{1,2}', cohort):
+                return _error_response('Khóa phải bắt đầu bằng K, theo sau là 1 hoặc 2 chữ số', 400)
+            document_metadata['cohort'] = cohort
+        year = request.form.get('curriculum_year', '').strip()
+        if year:
+            if not year.isdigit() or not 1900 <= int(year) <= 2100:
+                return _error_response('Invalid curriculum year', 400)
+            document_metadata['curriculum_year'] = int(year)
+        issued_date = request.form.get('issued_date', '').strip()
+        if issued_date:
+            try:
+                parsed_date = datetime.strptime(issued_date, '%Y-%m-%d')
+            except ValueError:
+                return _error_response('Invalid issued date', 400)
+            document_metadata['issued_date'] = issued_date
+            document_metadata['issued_year'] = parsed_date.year
+        version = request.form.get('version', '').strip()
+        if version:
+            document_metadata['version'] = version[:100]
         
         # Validate parsing_mode
         if parsing_mode not in ['chunk', 'structured', 'full']:
@@ -689,6 +718,7 @@ def upload_file():
         
         # ===== 4. PREPARE METADATA =====
         metadata = {
+            **document_metadata,
             "title": title or filename,
             "source": "file_upload",
             "original_filename": filename
