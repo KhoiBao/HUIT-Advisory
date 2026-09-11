@@ -584,7 +584,7 @@ def upload_file():
     Request (multipart/form-data):
         - file: File object (REQUIRED)
         - title: Optional title (default: filename)
-        - collection: Ignored (collection is fixed by server config)
+        - collection: Optional target collection (default: configured collection)
         - tags: Optional tags (comma-separated)
         - chunk_size: Optional chunk size 100-5000 (default: 500)
     
@@ -646,13 +646,9 @@ def upload_file():
         
         # ===== 2. GET AND VALIDATE PARAMETERS =====
         title = request.form.get('title', '').strip()
-        target_collection = collection_name
+        target_collection = request.form.get('collection', '').strip() or collection_name
         tags = request.form.get('tags', '').strip()
         parsing_mode = request.form.get('parsing_mode', 'chunk').strip()  # 'chunk', 'structured', or 'full'
-
-        requested_collection = request.form.get('collection', '').strip()
-        if requested_collection and requested_collection != collection_name:
-            logging.warning("Ignoring form collection override; using configured collection")
         
         # Validate parsing_mode
         if parsing_mode not in ['chunk', 'structured', 'full']:

@@ -72,6 +72,11 @@ export class DataUploadComponent implements OnInit {
             this.collections.splice(fitIndex, 1);
             this.collections.unshift('FIT-HUIT-Collection');
           }
+
+          const selectedCollection = this.fileForm.get('collection')?.value;
+          if (!this.collections.includes(selectedCollection)) {
+            this.fileForm.patchValue({ collection: this.collections[0] });
+          }
         }
       }
     } catch (error) {
@@ -142,6 +147,7 @@ export class DataUploadComponent implements OnInit {
       const formValues = this.fileForm.value;
       if (formValues.title) formData.append('title', formValues.title);
       if (formValues.tags) formData.append('tags', formValues.tags);
+      if (formValues.collection) formData.append('collection', formValues.collection);
       if (formValues.chunk_size) formData.append('chunk_size', formValues.chunk_size);
       if (formValues.parsing_mode) formData.append('parsing_mode', formValues.parsing_mode);
 
