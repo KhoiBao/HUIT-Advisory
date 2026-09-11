@@ -32,3 +32,6 @@ flask_session
 log_prompt
 logs/
 artifacts/
+
+#log db
+chatbot_data.db
