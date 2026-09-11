@@ -67,7 +67,12 @@ def parse_document_structure(content):
 
 
 def create_hierarchical_points(flat_documents, filename, file_id, metadata=None, max_chars=5000):
-    from services.vector_service import convert_to_vectors_batch, split_embedding_text, MODEL_NAME, EMBEDDING_DIMENSION
+    from services.vector_service import (
+        convert_to_vectors_batch, split_embedding_text, MODEL_NAME,
+        EMBEDDING_DIMENSION,
+    )
+    from services import vector_service
+    passage_prefix = getattr(vector_service, 'PASSAGE_PREFIX', 'passage: ')
     metadata = metadata or {}
     document_title = metadata.get('title') or 'Tài liệu'
     # Technical filenames must not consume most of the embedding token window.
@@ -77,7 +82,8 @@ def create_hierarchical_points(flat_documents, filename, file_id, metadata=None,
     for doc_index, doc in enumerate(flat_documents):
         # Bound heading overhead; full heading remains available in payload.
         prefix = (document_title[:32] + ' — ' + doc['title'][:48]).strip() + '\n'
-        chunks = split_embedding_text(doc['content'] or doc['title'], prefix, max_chars)
+        embedding_prefix = passage_prefix + prefix
+        chunks = split_embedding_text(doc['content'] or doc['title'], embedding_prefix, max_chars)
         for index, text in enumerate(chunks):
             payload = dict(metadata)
             payload.update({
@@ -96,8 +102,10 @@ def create_hierarchical_points(flat_documents, filename, file_id, metadata=None,
             if index == 0:
                 payload['section_text'] = doc['content'] or doc['title']
             records.append({'id': str(uuid.uuid4()), 'payload': payload})
-            embedding_texts.append(prefix + text)
-    vectors = convert_to_vectors_batch(embedding_texts, batch_size=32)
+            embedding_texts.append(embedding_prefix + text)
+    # The passage prefix is already included so token budgeting matches the
+    # exact text sent to the E5 tokenizer.
+    vectors = convert_to_vectors_batch(embedding_texts, batch_size=32, prefix='')
     for record, vector in zip(records, vectors):
         record['vector'] = vector
     return records

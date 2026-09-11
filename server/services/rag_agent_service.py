@@ -4,7 +4,7 @@ import re
 import time
 from qdrant_client import QdrantClient
 from qdrant_client.models import VectorParams, Distance, Filter, FieldCondition, MatchValue, MatchAny, Range
-from services.vector_service import convert_to_vector
+from services.vector_service import convert_to_vector, EMBEDDING_DIMENSION
 from services.config_service import config
 from services.gemini_service import GeminiLLM
 from services.prompt_service import build_prompt_from_conversation
@@ -39,10 +39,17 @@ def extract_constraints(query):
 
 
 def resolve_query(message, conversation):
-    """Use only explicit prior user words for anaphora; never assistant claims."""
-    if re.search(r'ngành đó|chương trình đó|khóa đó|còn năm|còn khóa|học kỳ (?:đó|tiếp)|tiếp theo', message, re.I):
-        previous = next((m['content'] for m in reversed(conversation)
-                         if m.get('role') == 'user' and m.get('content')), '')
+    """Resolve short natural follow-ups from prior user words only."""
+    previous = next((m['content'] for m in reversed(conversation)
+                     if m.get('role') == 'user' and m.get('content')), '')
+    explicit_followup = re.search(
+        r'ngành đó|chương trình đó|khóa đó|còn năm|còn khóa|'
+        r'học kỳ (?:đó|tiếp)|tiếp theo', message, re.I)
+    short_followup = len(message.strip()) <= 80 and re.search(
+        r'^(?:vậy sao+|có mà|tìm đi|tìm giúp|tìm lại|nói rõ hơn|'
+        r'một vài|một số|liệt kê|cho xem|còn gì|thế nào|đâu+|'
+        r'chi tiết hơn)', message.strip(), re.I)
+    if previous and (explicit_followup or short_followup):
         # New explicit year/cohort overrides the old one.
         if re.search(r'\b(?:19|20)\d{2}\b', message):
             previous = re.sub(r'\b(?:19|20)\d{2}\b', '', previous)
@@ -77,7 +84,7 @@ class RAGAgent:
         if not self.qdrant_client.collection_exists(self.collection_name):
             self.qdrant_client.create_collection(
                 collection_name=self.collection_name,
-                vectors_config=VectorParams(size=512, distance=Distance.COSINE))
+                vectors_config=VectorParams(size=EMBEDDING_DIMENSION, distance=Distance.COSINE))
         self.llm = llm or GeminiLLM()
 
     @staticmethod

@@ -13,6 +13,7 @@ from services.file_service import (
     MAX_CHUNK_SIZE,
     DEFAULT_CHUNK_SIZE
 )
+from services.vector_service import EMBEDDING_DIMENSION
 from services.scaler_service import ScalerService
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
@@ -342,7 +343,7 @@ def create_collection():
     """Create a new collection"""
     data = request.get_json()
     name = data.get('name')
-    vector_size = data.get('vector_size', 1536)  # Default for OpenAI embeddings
+    vector_size = data.get('vector_size', EMBEDDING_DIMENSION)
     
     if not name:
         return jsonify({"error": "Collection name is required"}), 400

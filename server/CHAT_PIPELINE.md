@@ -42,6 +42,12 @@ Configuration:
 | `CHAT_MAX_OUTPUT_TOKENS` | `4096` | Generation limit; abnormal finish is reported as interruption |
 | `CHAT_CONTEXT_MAX_CHARS` | `24000` | Evidence character budget, not an exact token count |
 
+Embeddings use `intfloat/multilingual-e5-base` (768 dimensions). Indexing uses
+the `passage: ` prefix and queries use `query: `; both must be applied by the
+same vector service. Existing collections created with the previous 512
+dimensional model are incompatible. Rebuild into a new candidate collection
+from the original files, evaluate it, then switch the configured collection.
+
 Retrieval still completes before the first answer text. Progress events make this
 phase visible. Streaming improves time to visible text, not necessarily total
 model generation time. Frontend cancellation closes its request; the synchronous

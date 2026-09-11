@@ -132,6 +132,13 @@ class AnswerTests(unittest.TestCase):
         self.assertNotIn('2024', query)
         self.assertNotIn('K16', query)
 
+    def test_natural_short_followup_reuses_latest_user_question(self):
+        history = [{'role': 'user', 'content': 'ngành công nghệ thông tin có môn học tiên quyết nào'},
+                   {'role': 'assistant', 'content': 'Chưa đủ thông tin.'}]
+        query = resolve_query('có mà tìm đi', history)
+        self.assertIn('môn học tiên quyết', query)
+        self.assertIn('có mà tìm đi', query)
+
     def test_provider_thought_parts_are_not_answer(self):
         llm = GeminiLLM.__new__(GeminiLLM)
         llm.model = 'test'
