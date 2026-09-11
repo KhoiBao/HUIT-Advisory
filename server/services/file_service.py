@@ -248,6 +248,28 @@ def validate_chunk_size(chunk_size: int) -> int:
     return chunk_size
 
 
+def _create_merged_chunks(chunks: List[str], window_size: int = 1) -> List[Dict]:
+    """
+    Merge each chunk with adjacent chunks for context window.
+    Returns list of dicts with original chunk + merged_text.
+    """
+    merged_chunks = []
+    for i, chunk in enumerate(chunks):
+        start = max(0, i - window_size)
+        end = min(len(chunks), i + window_size + 1)
+        
+        merged_text = "\n---\n".join(chunks[j] for j in range(start, end))
+        
+        merged_chunks.append({
+            "text": chunk,
+            "merged_text": merged_text,
+            "merge_window": f"{start}-{end-1}",
+            "original_chunk_index": i,
+        })
+    
+    return merged_chunks
+
+
 def chunk_text(
     text: str, chunk_size: int = DEFAULT_CHUNK_SIZE, overlap: int = CHUNK_OVERLAP
 ) -> List[str]:
@@ -509,10 +531,16 @@ def process_file_for_qdrant(
             num_chunks = len(chunks)
             logging.info(f"✓ Created {num_chunks} chunks")
 
+            # Create merged chunks for context window (window_size=1)
+            logging.info(f"🔗 Creating merged chunks with context window...")
+            merged_chunks = _create_merged_chunks(chunks, window_size=1)
+            logging.info(f"✓ Created {len(merged_chunks)} merged chunks")
+
             # Prepare points for Qdrant
             points_data = []
 
             # BATCH EMBEDDING GENERATION (300% faster than sequential)
+            # Use original chunks for embedding (more focused), merged_text for retrieval context
             logging.info(
                 f"🔢 Generating embeddings for {num_chunks} chunks in batches..."
             )
@@ -530,9 +558,11 @@ def process_file_for_qdrant(
 
             for idx, (chunk, vector) in enumerate(zip(chunks, vectors)):
                 try:
-                    # Prepare payload with comprehensive metadata
+                    merged_chunk = merged_chunks[idx]
+                    # Prepare payload with comprehensive metadata + merged context
                     payload = {
                         "text": chunk,
+                        "merged_text": merged_chunk["merged_text"],  # Pre-merged context
                         "content": chunk,
                         "filename": filename,
                         "file_id": file_id,
@@ -540,10 +570,12 @@ def process_file_for_qdrant(
                         "chunk_index": idx,
                         "total_chunks": num_chunks,
                         "chunk_size": len(chunk),
+                        "merge_window": merged_chunk["merge_window"],  # e.g., "2-4"
+                        "original_chunk_index": merged_chunk["original_chunk_index"],
                         "title": metadata.get("title", filename)
                         if metadata
                         else filename,
-                        "has_overlap": True,  # Chunks have overlap to preserve context
+                        "has_overlap": True,
                         "overlap_size": CHUNK_OVERLAP,
                         # Enhanced metadata
                         "created_at": current_time,

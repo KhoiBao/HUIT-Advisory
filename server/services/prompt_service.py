@@ -6,23 +6,42 @@ def save_prompt_to_log(prompt, file_name = ''):
     # Tạo thư mục log nếu chưa tồn tại
     log_dir = "log_prompt"
     os.makedirs(log_dir, exist_ok=True)
-    
+
     # Tạo tên file theo định dạng YYYYMMDD_HHMMSS.txt
     timestamp = datetime.now(vn_timezone).strftime("%Y%m%d_%H%M%S")
     log_filename = file_name or os.path.join(log_dir, f"{timestamp}.txt")
-    
+
     # Ghi prompt vào file
     with open(log_filename, "w", encoding="utf-8") as log_file:
         log_file.write(prompt)
 
+
+def _load_prompt_file(path: str) -> str:
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            return f.read()
+    except Exception:
+        return ""
+
+
+# 3a: load once at import instead of 3x open() per request.
+# NOTE: editing prompt/*.txt requires a server restart to take effect.
+_PROMPT_DIR = os.path.join(os.path.dirname(__file__), '..', 'prompt')
+_CORE_VALUE_INFO = _load_prompt_file(os.path.join(_PROMPT_DIR, 'core-value.txt'))
+
+# 3b: short static summary (~600 chars) replacing the full
+# info.txt (5.2k) + program.txt (6.6k) dumps. Details live in
+# Qdrant (General_info_IT.docx, Tong_hop_...docx) via QdrantQuery.
+_STATIC_SUMMARY = (
+    "Khoa CNTT HUIT: 3 nganh dai hoc (CNTT 7480201, ATTT 7480202, KHDL 7460108), "
+    "dao tao 3.5-4 nam, 151 tin chi. Van phong A201, 140 Le Trong Tan, Q. Tan Phu, TP.HCM. "
+    "DT (028) 3816 3318, web fit.huit.edu.vn. "
+    "Chi tiet nganh/mon/hoc phi/lo trinh: DUNG QdrantQuery tool, khong dung kien thuc nen."
+)
+
 def build_prompt_from_conversation(conversation, retrieved_text, user_message):
-    # Đọc thông tin từ các file
-    with open('prompt/info.txt', 'r', encoding='utf-8') as f:
-        university_info = f.read()
-    with open('prompt/core-value.txt', 'r', encoding='utf-8') as f:
-        core_value_info = f.read()
-    with open('prompt/program.txt', 'r', encoding='utf-8') as f:
-        program_info = f.read()
+    # 3a: use cached constants; 3b: summary instead of full dumps.
+    core_value_info = _CORE_VALUE_INFO
 
     # SECTION A: Style Guide
     style_guide = """
@@ -34,15 +53,39 @@ SECTION A: STYLE GUIDE
 - IMPORTANT: If the user's latest question is in Vietnamese, you MUST provide your final answer entirely in Vietnamese. Otherwise, answer in English.
 """
 
-    # SECTION B: Additional Instructions
+    # SECTION B: Additional Instructions (3b: summary, not full dumps)
     additional_instructions = f"""
 SECTION B: ADDITIONAL INSTRUCTIONS
 - Always remain polite and respectful.
 - Provide accurate and useful information; if unsure, advise the user to seek more details.
-- Refer to the following company data if needed:
-  - Company Information: {university_info}
-  - Core value: {core_value_info}
-  - Program: {program_info}
+- Background (summary, details via QdrantQuery tool): {_STATIC_SUMMARY}
+- Core value: {core_value_info}
+"""
+
+    official_links = """
+SECTION B2: OFFICIAL STUDENT AFFAIRS LINKS (PCTSV)
+- Website chính thức của Phòng Công tác Sinh viên (PCTSV), Đại học Công Thương TP.Hồ Chí Minh: https://pctsv.huit.edu.vn/
+- Trang biểu mẫu (chứa các mẫu đơn cần tải): https://pctsv.huit.edu.vn/bieu-mau
+- Lịch tiếp nhận hồ sơ trực tiếp tại PCTSV:
+  + Tạm hoãn nghĩa vụ quân sự, bổ túc hồ sơ: chỉ tiếp nhận vào thứ 2, thứ 4 và thứ 6 hàng tuần.
+  + Vay vốn sinh viên, giới thiệu thực tập: chỉ tiếp nhận vào thứ 3 và thứ 5 hàng tuần; kết quả được trả sau 1 tuần kể từ ngày nộp.
+- Thời gian làm việc của Phòng Công Tác Sinh Viên: 7:30 AM - 4:30 PM (Thứ 2 - Thứ 6)
+- Khi người dùng hỏi về biểu mẫu, mẫu đơn hoặc thủ tục chính sách sinh viên..., hãy hướng dẫn họ truy cập đúng hai đường dẫn trên và nêu rõ mục "Biểu mẫu".
+- Khi hỏi về thời gian nộp/nhận hồ sơ, trả lời đúng theo lịch tiếp nhận trên, không tự suy diễn hoặc bổ sung ngày khác.
+- TUYỆT ĐỐI không tự tạo ra đường dẫn khác cho Phòng CTSV (ví dụ "ctsv.huit.edu.vn" là SAI). Chỉ sử dụng đúng các link đã cung cấp ở trên.
+"""
+
+    official_links = """
+SECTION B2: OFFICIAL STUDENT AFFAIRS LINKS (PCTSV)
+- Website chính thức của Phòng Công tác Sinh viên (PCTSV), Đại học Công Thương TP.Hồ Chí Minh: https://pctsv.huit.edu.vn/
+- Trang biểu mẫu (chứa các mẫu đơn cần tải): https://pctsv.huit.edu.vn/bieu-mau
+- Lịch tiếp nhận hồ sơ trực tiếp tại PCTSV:
+  + Tạm hoãn nghĩa vụ quân sự, bổ túc hồ sơ: chỉ tiếp nhận vào thứ 2, thứ 4 và thứ 6 hàng tuần.
+  + Vay vốn sinh viên, giới thiệu thực tập: chỉ tiếp nhận vào thứ 3 và thứ 5 hàng tuần; kết quả được trả sau 1 tuần kể từ ngày nộp.
+- Thời gian làm việc của Phòng Công Tác Sinh Viên: 7:30 AM - 4:30 PM (Thứ 2 - Thứ 6)
+- Khi người dùng hỏi về biểu mẫu, mẫu đơn hoặc thủ tục chính sách sinh viên..., hãy hướng dẫn họ truy cập đúng hai đường dẫn trên và nêu rõ mục "Biểu mẫu".
+- Khi hỏi về thời gian nộp/nhận hồ sơ, trả lời đúng theo lịch tiếp nhận trên, không tự suy diễn hoặc bổ sung ngày khác.
+- TUYỆT ĐỐI không tự tạo ra đường dẫn khác cho Phòng CTSV (ví dụ "ctsv.huit.edu.vn" là SAI). Chỉ sử dụng đúng các link đã cung cấp ở trên.
 """
 
     if retrieved_text:
@@ -86,6 +129,8 @@ SECTION F: TASK INSTRUCTIONS
 {style_guide}
 
 {additional_instructions}
+
+{official_links}
 
 {retrieved_section}
 

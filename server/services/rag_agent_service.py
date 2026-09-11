@@ -42,19 +42,21 @@ class RAGAgent:
             agent=AgentType.ZERO_SHOT_REACT_DESCRIPTION,
             # verbose=True,
             handle_parsing_errors=True,
-            max_iterations=10
+            max_iterations=20,
+            early_stopping_method="generate",
         )
 
     @staticmethod
     def _extract_payload_text(payload: dict) -> str:
-        """Support both old/new payload schemas for backward compatibility."""
+        """Support both old/new payload schemas for backward compatibility.
+        Priority: merged_text (pre-merged at ingest) > text > content > body > title
+        """
         if not isinstance(payload, dict):
             return ""
 
-        # New file upload flow stores "text"; older flows may store "content".
-        # If both are empty (common in structured tables), fallback to "title".
         return (
-            payload.get("text")
+            payload.get("merged_text")      # NEW: Pre-merged context from ingest (Option B)
+            or payload.get("text")
             or payload.get("content")
             or payload.get("body")
             or payload.get("title")
@@ -80,83 +82,12 @@ class RAGAgent:
     def _tokenize(text: str):
         return set(re.findall(r"\w+", (text or "").lower(), flags=re.UNICODE))
 
-    def _expand_context(self, payload: dict, window_size: int = 1) -> str:
+    def _expand_context(self, payload: dict, window_size: int = 0) -> str:
         """
-        Mở rộng ngữ cảnh dựa trên chunk_index (cho 'chunk' mode) 
-        hoặc section (cho 'structured' mode).
+        Use pre-merged context from ingest (Option B).
+        window_size parameter kept for compatibility but ignored.
+        No scroll calls - zero query-time latency.
         """
-        file_id = payload.get("file_id")
-        if not file_id:
-            return self._extract_payload_text(payload)
-
-        from qdrant_client.models import Filter, FieldCondition, MatchValue, Range
-        
-        # 1. Trường hợp 'chunk' mode (có chunk_index)
-        chunk_index = payload.get("chunk_index")
-        if chunk_index is not None:
-            context_filter = Filter(
-                must=[
-                    FieldCondition(key="file_id", match=MatchValue(value=file_id)),
-                    FieldCondition(key="chunk_index", range=Range(
-                        gte=max(0, chunk_index - window_size),
-                        lte=chunk_index + window_size
-                    ))
-                ]
-            )
-            try:
-                # Dùng scroll để lấy các chunk lân cận cực nhanh
-                results = self.qdrant_client.scroll(
-                    collection_name=self.collection_name,
-                    scroll_filter=context_filter,
-                    limit=10,
-                    with_payload=True
-                )[0]
-                results.sort(key=lambda x: x.payload.get("chunk_index", 0))
-                
-                # Ghi log debug quá trình mở rộng
-                self.logger.info("Context expanded: file_id=%s, indices=[%s]", 
-                                file_id, [r.payload.get("chunk_index") for r in results])
-                
-                return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
-            except Exception as e:
-                error_msg = str(e)
-                self.logger.warning(f"Could not expand chunk context (ignoring): {error_msg}")
-                # Nếu lỗi do thiếu Index, kích hoạt tự động sửa cho lần sau
-                if "Index required" in error_msg and "chunk_index" in error_msg:
-                    from qdrant_client.models import PayloadSchemaType
-                    self._repair_index("chunk_index", PayloadSchemaType.INTEGER)
-                elif "Index required" in error_msg and "file_id" in error_msg:
-                    from qdrant_client.models import PayloadSchemaType
-                    self._repair_index("file_id", PayloadSchemaType.KEYWORD)
-
-        # 2. Trường hợp 'structured' mode (có section)
-        section = payload.get("section")
-        if section:
-            context_filter = Filter(
-                must=[
-                    FieldCondition(key="file_id", match=MatchValue(value=file_id)),
-                    FieldCondition(key="section", match=MatchValue(value=section))
-                ]
-            )
-            try:
-                results = self.qdrant_client.scroll(
-                    collection_name=self.collection_name,
-                    scroll_filter=context_filter,
-                    limit=20,
-                    with_payload=True
-                )[0]
-                return "\n---\n".join([self._extract_payload_text(r.payload) for r in results])
-            except Exception as e:
-                error_msg = str(e)
-                self.logger.warning(f"Could not expand structured context (ignoring): {error_msg}")
-                # Nếu lỗi do thiếu Index, kích hoạt tự động sửa cho lần sau
-                if "Index required" in error_msg and "section" in error_msg:
-                    from qdrant_client.models import PayloadSchemaType
-                    self._repair_index("section", PayloadSchemaType.KEYWORD)
-                elif "Index required" in error_msg and "file_id" in error_msg:
-                    from qdrant_client.models import PayloadSchemaType
-                    self._repair_index("file_id", PayloadSchemaType.KEYWORD)
-
         return self._extract_payload_text(payload)
 
     def _keyword_overlap_score(self, query: str, text: str) -> float:
@@ -193,7 +124,7 @@ class RAGAgent:
         search_response = self.qdrant_client.query_points(
             collection_name=self.collection_name,
             query=query_vector.tolist(),
-            limit=50
+            limit=20
         )
         results = search_response.points if hasattr(search_response, "points") else search_response
 
@@ -205,7 +136,7 @@ class RAGAgent:
             self.logger.info("query_qdrant: no results above score threshold")
             return None
 
-        ranked_results = self._rerank_results(normalized_query, filtered_results, top_k=8)
+        ranked_results = self._rerank_results(normalized_query, filtered_results, top_k=5)
 
         if not ranked_results:
             return None
@@ -221,9 +152,13 @@ class RAGAgent:
             section = payload.get("section") or payload.get("path") or ""
             source = payload.get("filename") or payload.get("url") or "unknown"
 
-            # Tăng giới hạn preview cho LLM vì giờ ta có nhiều ngữ cảnh hơn
+            # 3c: preview 500 chars, cut at sentence boundary
             preview = text.replace("\n", " ").strip()
-            preview = preview[:2000] + ("..." if len(preview) > 2000 else "")
+            if len(preview) > 500:
+                cut = preview[:500]
+                last_end = max(cut.rfind(". "), cut.rfind("! "), cut.rfind("? "), cut.rfind("; "))
+                preview = (cut[:last_end + 1] if last_end > 200 else cut) + "..."
+
             section_info = f" | section: {section}" if section else ""
 
             response_lines.append(
@@ -234,6 +169,21 @@ class RAGAgent:
         self.logger.info("query_qdrant: %s raw hits, %s filtered hits, %s reranked hits", len(results), len(filtered_results), len(ranked_results))
         return res_final
 
+    def _get_top_dense_score(self, query: str) -> float:
+        """Lấy dense score cao nhất từ kết quả search (dùng để quyết định có log unanswered hay không)."""
+        normalized_query = query.lower().strip()
+        query_vector = convert_to_vector(normalized_query)
+        search_response = self.qdrant_client.query_points(
+            collection_name=self.collection_name,
+            query=query_vector.tolist(),
+            limit=5
+        )
+        results = search_response.points if hasattr(search_response, "points") else search_response
+        if not results:
+            return 0.0
+        scores = [float(getattr(doc, "score", 0.0) or 0.0) for doc in results]
+        return max(scores) if scores else 0.0
+
     def generate_response(self, user_message: str, conversation: list):
         """
         Xử lý đồng tham chiếu + tạo prompt + chạy LLM.
@@ -242,8 +192,12 @@ class RAGAgent:
         # (This is a simplified approach, usually the Agent decides when to call the tool)
         search_res = self.query_qdrant(user_message)
         
-        if search_res is None:
-            # Document not found, log the question if it's meaningful
+        # Kiểm tra top dense score để quyết định có đủ tin cậy trả lời hay không
+        MIN_DENSE_THRESHOLD = 0.35
+        top_dense_score = self._get_top_dense_score(user_message)
+        
+        if search_res is None or top_dense_score < MIN_DENSE_THRESHOLD:
+            # Document not found or low confidence, log the question if it's meaningful
             if self.llm.is_meaningful(user_message):
                 from database import SessionLocal, UnansweredQuestion
                 db = SessionLocal()
@@ -253,17 +207,41 @@ class RAGAgent:
                         new_q = UnansweredQuestion(question=user_message)
                         db.add(new_q)
                         db.commit()
-                        logging.info(f"📝 Logged unanswered question: {user_message}")
+                        logging.info(f"📝 Logged unanswered question (top_dense={top_dense_score:.3f}): {user_message}")
+                except Exception as e:
+                    logging.error(f"Failed to log unanswered question: {e}")
+                    db.rollback()
                 finally:
                     db.close()
             return "Xin lỗi, tôi không tìm thấy thông tin phù hợp trong cơ sở dữ liệu để trả lời bạn. Câu hỏi của bạn đã được ghi nhận để quản trị viên cập nhật."
 
         prompt = self.build_prompt(conversation, user_message)
         try:
-            return self.agent.run(prompt)
+            result = self.agent.run(prompt)
         except Exception as e:
-            logging.error(f"Error occurred: {str(e)}")
-            return "Hệ thống đang bận, vui lòng thử lại sau."
+            logging.error(f"Agent run failed, falling back to direct answer: {str(e)}")
+            result = ""
 
-    def build_prompt(self, conversation, user_message):
-        return build_prompt_from_conversation(conversation, "", user_message)
+        # Agent stopped / failed (max iterations, parsing loop, ...):
+        # fallback to single direct LLM call with pre-retrieved context
+        # instead of returning empty / busy message.
+        if not result or "agent stopped" in result.lower():
+            if result:
+                self.logger.info("Agent stopped early, using fallback with search_res")
+            try:
+                fallback_prompt = self.build_prompt(
+                    conversation, user_message, retrieved_text=search_res or ""
+                )
+                # Direct answer mode: no tool calls, answer from SECTION C.
+                fallback_prompt += (
+                    "\nCHẾ ĐỘ TRẢ LỜI TRỰC TIẾP: Dựa vào SECTION C ở trên để trả lời "
+                    "câu hỏi, KHÔNG gọi tool QdrantQuery nữa. Bắt đầu bằng 'Final Answer:'."
+                )
+                return self.llm.call_gemini_api(fallback_prompt)
+            except Exception as e:
+                logging.error(f"Fallback direct answer failed: {str(e)}")
+                return "Hệ thống đang bận, vui lòng thử lại sau."
+        return result
+
+    def build_prompt(self, conversation, user_message, retrieved_text=""):
+        return build_prompt_from_conversation(conversation, retrieved_text, user_message)
