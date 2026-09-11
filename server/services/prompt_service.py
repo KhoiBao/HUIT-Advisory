@@ -75,6 +75,19 @@ SECTION B2: OFFICIAL STUDENT AFFAIRS LINKS (PCTSV)
 - TUYỆT ĐỐI không tự tạo ra đường dẫn khác cho Phòng CTSV (ví dụ "ctsv.huit.edu.vn" là SAI). Chỉ sử dụng đúng các link đã cung cấp ở trên.
 """
 
+    official_links = """
+SECTION B2: OFFICIAL STUDENT AFFAIRS LINKS (PCTSV)
+- Website chính thức của Phòng Công tác Sinh viên (PCTSV), Đại học Công Thương TP.Hồ Chí Minh: https://pctsv.huit.edu.vn/
+- Trang biểu mẫu (chứa các mẫu đơn cần tải): https://pctsv.huit.edu.vn/bieu-mau
+- Lịch tiếp nhận hồ sơ trực tiếp tại PCTSV:
+  + Tạm hoãn nghĩa vụ quân sự, bổ túc hồ sơ: chỉ tiếp nhận vào thứ 2, thứ 4 và thứ 6 hàng tuần.
+  + Vay vốn sinh viên, giới thiệu thực tập: chỉ tiếp nhận vào thứ 3 và thứ 5 hàng tuần; kết quả được trả sau 1 tuần kể từ ngày nộp.
+- Thời gian làm việc của Phòng Công Tác Sinh Viên: 7:30 AM - 4:30 PM (Thứ 2 - Thứ 6)
+- Khi người dùng hỏi về biểu mẫu, mẫu đơn hoặc thủ tục chính sách sinh viên..., hãy hướng dẫn họ truy cập đúng hai đường dẫn trên và nêu rõ mục "Biểu mẫu".
+- Khi hỏi về thời gian nộp/nhận hồ sơ, trả lời đúng theo lịch tiếp nhận trên, không tự suy diễn hoặc bổ sung ngày khác.
+- TUYỆT ĐỐI không tự tạo ra đường dẫn khác cho Phòng CTSV (ví dụ "ctsv.huit.edu.vn" là SAI). Chỉ sử dụng đúng các link đã cung cấp ở trên.
+"""
+
     if retrieved_text:
         retrieved_section = f"""
 SECTION C: RETRIEVED DATA
