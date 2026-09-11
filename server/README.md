@@ -42,6 +42,8 @@ Chatbot hiện dùng:
 make app-run
 ```
 
+Lệnh này tự khởi động Redis session bằng Docker Compose, chờ Redis healthy, rồi mới chạy chatbot. Có thể đổi cổng Redis local bằng `REDIS_PORT`, ví dụ `make app-run REDIS_PORT=6380`.
+
 Mặc định app chạy tại:
 
 - `http://127.0.0.1:8087`

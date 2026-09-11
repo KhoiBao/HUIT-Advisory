@@ -4,7 +4,7 @@ import requests
 from bs4 import BeautifulSoup
 import numpy as np
 from qdrant_client import QdrantClient
-from services.vector_service import convert_to_vector
+from services.vector_service import convert_to_vector, EMBEDDING_DIMENSION
 import time
 
 def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str, query_selector: str, title: str) -> bool:
@@ -53,13 +53,13 @@ def insert_from_url(url: str, qdrant_client: QdrantClient, collection_name: str,
 
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(body_content.lower())
+        vector = convert_to_vector(body_content.lower(), is_query=False)
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False
 
-    # Kiểm tra định dạng vector (mong đợi là numpy array có chiều 512)
-    expected_dim = 512
+    # Kiểm tra định dạng vector theo model embedding đang cấu hình.
+    expected_dim = EMBEDDING_DIMENSION
     if not isinstance(vector, np.ndarray):
         logging.error("Hàm convert_to_vector không trả về numpy array.")
         return False
@@ -115,13 +115,13 @@ def insert_from_content(content: str, qdrant_client: QdrantClient, collection_na
     body_content = f"{title}\n{content}\n"
     # Tạo vector từ nội dung văn bản
     try:
-        vector = convert_to_vector(body_content.lower())
+        vector = convert_to_vector(body_content.lower(), is_query=False)
     except Exception as e:
         logging.error("Lỗi khi chuyển đổi nội dung thành vector: %s", e)
         return False
 
-    # Kiểm tra định dạng vector (mong đợi là numpy array có chiều 512)
-    expected_dim = 512
+    # Kiểm tra định dạng vector theo model embedding đang cấu hình.
+    expected_dim = EMBEDDING_DIMENSION
     if not isinstance(vector, np.ndarray):
         logging.error("Hàm convert_to_vector không trả về numpy array.")
         return False

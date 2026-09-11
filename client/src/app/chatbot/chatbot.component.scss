@@ -144,6 +144,13 @@ header h2 {
     overflow-x: auto;
 }
 
+.chatbox .incoming > .message-content {
+    width: fit-content;
+    max-width: calc(100% - 42px);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 .chatbox .incoming span {
     width        : 32px;
     height       : 32px;
