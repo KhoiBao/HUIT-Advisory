@@ -848,7 +848,7 @@ def list_documents():
         results, _ = qdrant_client.scroll(
             collection_name=collection_name,
             limit=10000,
-            with_payload=["file_id", "filename", "original_filename", "title", "created_at"],
+            with_payload=["file_id", "filename", "original_filename", "title", "created_at", "file_type"],
             with_vectors=False
         )
         
@@ -859,11 +859,20 @@ def list_documents():
             file_id = payload.get("file_id") or payload.get("filename")
             
             if file_id and file_id not in documents:
-                fname = payload.get("filename") or payload.get("original_filename") or "Unknown"
+                fname = payload.get("original_filename") or payload.get("filename") or "Unknown"
+                file_type = payload.get("file_type", "")
+                
+                # For structured documents, title field contains section content (table rows)
+                # Use filename as display title instead
+                if file_type == "structured_document":
+                    display_title = fname
+                else:
+                    display_title = payload.get("title", fname)
+                
                 documents[file_id] = {
                     "file_id": file_id,
                     "filename": fname,
-                    "title": payload.get("title", fname),
+                    "title": display_title,
                     "created_at": payload.get("created_at")
                 }
         

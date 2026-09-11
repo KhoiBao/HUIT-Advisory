@@ -261,13 +261,17 @@ def create_hierarchical_points(
     # Create points with pre-generated embeddings
     current_time = datetime.utcnow().isoformat()
 
+    # Get document title from metadata (passed from upload)
+    document_title = metadata.get("title", filename) if metadata else filename
+
     for idx, (doc, vector) in enumerate(zip(flat_documents, vectors)):
         try:
             # Prepare payload
             payload = {
                 "text": doc["content"],
                 "content": doc["content"],
-                "title": doc["title"],
+                "title": doc["title"],  # Section title
+                "document_title": document_title,  # Document-level title
                 "section": doc["section"],
                 "parent_section": doc["parent"],
                 "level": doc["level"],
