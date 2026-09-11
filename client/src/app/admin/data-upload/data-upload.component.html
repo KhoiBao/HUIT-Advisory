@@ -46,13 +46,13 @@
           <label for="parsingMode"><i class="fa-solid fa-cogs"></i> Parsing Mode</label>
           <select id="parsingMode" formControlName="parsing_mode" [disabled]="isUploading" class="form-select">
             <option value="chunk">Chunk Mode (Split with overlap)</option>
-            <option value="full">Full Mode (Entire document as 1 point)</option>
-            <option value="structured">Structured Mode (Hierarchical sections)</option>
+            <option value="full">Full Mode (Ngữ cảnh toàn tài liệu)</option>
+            <option value="structured">Structured Mode (Theo đề mục và bảng)</option>
           </select>
           <small class="form-help">
-            <strong>Chunk:</strong> Splits into chunks with overlap (best for search, no data loss)<br>
-            <strong>Full:</strong> Saves entire document as 1 point (no splitting)<br>
-            <strong>Structured:</strong> Parses numbered sections (1., 1.1., etc.) - each section = 1 point
+            <strong>Chunk:</strong> Chia đoạn để tìm kiếm, giữ liên kết với đề mục gốc.<br>
+            <strong>Full:</strong> Giữ ngữ cảnh toàn tài liệu; nội dung vẫn được chia để tìm kiếm.<br>
+            <strong>Structured:</strong> Giữ đề mục, bảng và quan hệ giữa các phần.
           </small>
         </div>
 
@@ -78,6 +78,34 @@
           </small>
         </div>
 
+        <div class="form-group">
+          <label for="program">Ngành áp dụng</label>
+          <select id="program" formControlName="program">
+            <option value="">Chưa xác định / dùng chung</option>
+            <option value="CNTT">Công nghệ thông tin</option>
+            <option value="ATTT">An toàn thông tin</option>
+            <option value="KHDL">Khoa học dữ liệu</option>
+            <option value="TTNT">Trí tuệ nhân tạo</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="curriculumYear">Năm áp dụng chương trình</label>
+          <input id="curriculumYear" type="number" formControlName="curriculum_year" min="1900" max="2100" placeholder="Ví dụ: 2024" />
+          <small class="form-help">Chỉ điền khi tài liệu xác nhận năm áp dụng.</small>
+        </div>
+        <div class="form-group">
+          <label for="cohort">Khóa tuyển sinh</label>
+          <input id="cohort" type="text" formControlName="cohort" placeholder="Ví dụ: K16" />
+          <small class="form-help">Không tự suy ra khóa từ năm ban hành.</small>
+        </div>
+        <div class="form-group">
+          <label for="issuedDate">Ngày ban hành</label>
+          <input id="issuedDate" type="date" formControlName="issued_date" />
+        </div>
+        <div class="form-group">
+          <label for="documentVersion">Phiên bản tài liệu</label>
+          <input id="documentVersion" type="text" formControlName="version" placeholder="Số quyết định hoặc phiên bản" />
+        </div>
       </div>
 
       <div class="form-actions">

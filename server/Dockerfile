@@ -32,4 +32,4 @@ RUN mkdir -p /app/runtime/logs /app/flask_session
 
 EXPOSE 8087 8090
 
-CMD ["gunicorn", "-w", "1", "--timeout", "300", "-b", "0.0.0.0:8087", "app:app"]
+CMD ["gunicorn", "--worker-class", "gthread", "--threads", "8", "-w", "1", "--timeout", "300", "-b", "0.0.0.0:8087", "app:app"]

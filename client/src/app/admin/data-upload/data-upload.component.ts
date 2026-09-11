@@ -12,7 +12,7 @@ export class DataUploadComponent implements OnInit {
   apiUrl = `${environment.apiUrl}/admin/data`;
   activeTab: 'file' | 'url' | 'sitemap' | 'product' = 'file';
 
-  collections: string[] = ['FIT-HUIT-Collection'];
+  collections: string[] = ['HUIT_COLL'];
   isLoadingCollections = false;
 
   // File upload
@@ -23,17 +23,17 @@ export class DataUploadComponent implements OnInit {
     url: '',
     title: '',
     query_selector: '.content',
-    collection: 'FIT-HUIT-Collection'
+    collection: 'HUIT_COLL'
   };
 
   sitemapForm = {
     sitemap_url: '',
-    collection: 'FIT-HUIT-Collection'
+    collection: 'HUIT_COLL'
   };
 
   productForm = {
     product_url: '',
-    collection: 'FIT-HUIT-Collection'
+    collection: 'HUIT_COLL'
   };
 
   uploadStatus: string = '';
@@ -44,7 +44,12 @@ export class DataUploadComponent implements OnInit {
     this.fileForm = this.fb.group({
       title: [''],
       tags: [''],
-      collection: ['FIT-HUIT-Collection'],
+      collection: ['HUIT_COLL'],
+      program: [''],
+      curriculum_year: ['', [Validators.min(1900), Validators.max(2100)]],
+      cohort: ['', Validators.pattern(/^K\d{1,2}$/i)],
+      issued_date: [''],
+      version: [''],
       chunk_size: [500, [Validators.min(100), Validators.max(5000)]],
       parsing_mode: ['chunk'] // 'chunk', 'structured', or 'full'
     });
@@ -66,11 +71,11 @@ export class DataUploadComponent implements OnInit {
         if (data.collections && data.collections.length > 0) {
           this.collections = data.collections;
 
-          // Ensure FIT-HUIT-Collection is first if it exists
-          const fitIndex = this.collections.indexOf('FIT-HUIT-Collection');
+          // Ensure HUIT_COLL is first if it exists
+          const fitIndex = this.collections.indexOf('HUIT_COLL');
           if (fitIndex > 0) {
             this.collections.splice(fitIndex, 1);
-            this.collections.unshift('FIT-HUIT-Collection');
+            this.collections.unshift('HUIT_COLL');
           }
 
           const selectedCollection = this.fileForm.get('collection')?.value;
@@ -145,6 +150,9 @@ export class DataUploadComponent implements OnInit {
       formData.append('file', this.selectedFile);
 
       const formValues = this.fileForm.value;
+      for (const key of ['program', 'curriculum_year', 'cohort', 'issued_date', 'version']) {
+        if (formValues[key]) formData.append(key, String(formValues[key]));
+      }
       if (formValues.title) formData.append('title', formValues.title);
       if (formValues.tags) formData.append('tags', formValues.tags);
       if (formValues.collection) formData.append('collection', formValues.collection);
@@ -179,7 +187,7 @@ export class DataUploadComponent implements OnInit {
       this.fileForm.reset({
         title: '',
         tags: '',
-        collection: this.collections[0] || 'FIT-HUIT-Collection',
+        collection: this.collections[0] || 'HUIT_COLL',
         chunk_size: 500,
         parsing_mode: 'chunk'
       });
@@ -227,7 +235,7 @@ export class DataUploadComponent implements OnInit {
         url: '',
         title: '',
         query_selector: '.content',
-        collection: this.collections[0] || 'FIT-HUIT-Collection'
+        collection: this.collections[0] || 'HUIT_COLL'
       };
     } catch (error: any) {
       console.error('Upload error:', error);
@@ -264,7 +272,7 @@ export class DataUploadComponent implements OnInit {
       this.showMessage(result.message || 'Sitemap crawl started successfully!', 'success');
       this.sitemapForm = {
         sitemap_url: '',
-        collection: this.collections[0] || 'FIT-HUIT-Collection'
+        collection: this.collections[0] || 'HUIT_COLL'
       };
     } catch (error: any) {
       console.error('Crawl error:', error);
@@ -301,7 +309,7 @@ export class DataUploadComponent implements OnInit {
       this.showMessage(result.message || 'Product data crawled successfully!', 'success');
       this.productForm = {
         product_url: '',
-        collection: this.collections[0] || 'FIT-HUIT-Collection'
+        collection: this.collections[0] || 'HUIT_COLL'
       };
     } catch (error: any) {
       console.error('Crawl error:', error);

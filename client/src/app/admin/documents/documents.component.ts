@@ -11,6 +11,7 @@ export class DocumentsComponent implements OnInit {
     documents: any[] = [];
     loading: boolean = true;
     error: string = '';
+    deletingDocumentId: string | null = null;
     apiUrl = `${environment.apiUrl}/admin`;
 
     constructor(private cdr: ChangeDetectorRef) { }
@@ -37,22 +38,32 @@ export class DocumentsComponent implements OnInit {
 
     async deleteDocument(item: any) {
         const idToDelete = item.file_id || item.filename;
+        if (this.deletingDocumentId) {
+            return;
+        }
+
         if (!confirm(`Bạn có chắc muốn xoá toàn bộ dữ liệu liên quan đến "${item.filename}"?`)) {
             return;
         }
+
+        this.deletingDocumentId = idToDelete;
+        this.cdr.detectChanges();
 
         try {
             const response = await fetch(`${this.apiUrl}/documents/${idToDelete}`, {
                 method: 'DELETE'
             });
             if (response.ok) {
-                this.loadDocuments(); // Refresh list
+                await this.loadDocuments(); // Refresh after all related nodes are removed
             } else {
                 const data = await response.json();
                 alert(`Lỗi: ${data.error || 'Không thể xoá'}`);
             }
         } catch (err) {
             alert('Lỗi kết nối khi xoá tài liệu');
+        } finally {
+            this.deletingDocumentId = null;
+            this.cdr.detectChanges();
         }
     }
 }
