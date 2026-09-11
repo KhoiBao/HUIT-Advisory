@@ -1,0 +1,11 @@
+route:
+  receiver: swarm-autoscaler
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 2m
+
+receivers:
+  - name: swarm-autoscaler
+    webhook_configs:
+      - url: http://swarm-autoscaler:8090/alertmanager/webhook
+        send_resolved: true

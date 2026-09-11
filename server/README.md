@@ -6,7 +6,7 @@ Tài liệu này hướng dẫn cách:
 
 - chạy chatbot server local
 - chạy autoscaler service local
-- deploy chatbot + autoscaler + Redis session lên Docker Swarm
+- deploy chatbot + autoscaler + Redis session + alerting lên Docker Swarm
 - chạy giả lập chat để sinh `rate` metric cho Prometheus
 - seed 1000 feedback session để có dữ liệu trên màn admin
 
@@ -71,6 +71,14 @@ Stack hiện deploy các service:
 - `chatbot_chatbot-api`
 - `chatbot_swarm-autoscaler`
 - `chatbot_session-redis`
+- `chatbot_prometheus`
+- `chatbot_alertmanager`
+
+Alert flow trong stack:
+
+- Prometheus scrape metrics từ `chatbot-api`
+- Alertmanager gửi webhook sang `swarm-autoscaler`
+- autoscaler scale `chatbot-api` khi alert firing
 
 ### 2. Gỡ stack
 
@@ -148,9 +156,9 @@ Sau khi seed feedback, vào admin để xem:
 - danh sách feedback
 - phân trang
 
-## Monitoring stack
+## Monitoring local
 
-Nếu muốn chạy Prometheus / Alertmanager / Grafana / Loki local:
+Nếu muốn chạy Prometheus / Alertmanager / Grafana / Loki local ngoài Swarm:
 
 ```bash
 docker compose up -d prometheus alertmanager grafana loki promtail
