@@ -5,12 +5,14 @@ import numpy as np
 
 logging.basicConfig(level=logging.INFO)
 
-# Khởi tạo mô hình
-model = SentenceTransformer('sentence-transformers/distiluse-base-multilingual-cased-v1')
+# Khởi tạo mô hình embedding dùng chung cho cả indexing và query.
+MODEL_NAME = 'intfloat/multilingual-e5-base'
+model = SentenceTransformer(MODEL_NAME)
 
 # Model metadata
-MODEL_NAME = 'distiluse-base-multilingual-cased-v1'
-EMBEDDING_DIMENSION = 512
+EMBEDDING_DIMENSION = 768
+QUERY_PREFIX = 'query: '
+PASSAGE_PREFIX = 'passage: '
 
 
 def split_embedding_text(text: str, prefix: str = '', max_chars: int = 5000) -> List[str]:
@@ -55,7 +57,7 @@ def split_embedding_text(text: str, prefix: str = '', max_chars: int = 5000) -> 
         start += end
     return chunks
 
-def convert_to_vector(message: str) -> np.ndarray:
+def convert_to_vector(message: str, *, is_query: bool = True) -> np.ndarray:
     """
     Convert single text to vector embedding
     
@@ -66,7 +68,8 @@ def convert_to_vector(message: str) -> np.ndarray:
         numpy array of embeddings
     """
     # Chuyển đổi message thành tensor
-    embeddings = model.encode(message)
+    prefix = QUERY_PREFIX if is_query else PASSAGE_PREFIX
+    embeddings = model.encode(prefix + message)
     
     # Kiểm tra kích thước của embeddings
     if embeddings.ndim == 1:
@@ -81,7 +84,9 @@ def convert_to_vector(message: str) -> np.ndarray:
 def convert_to_vectors_batch(
     texts: List[str], 
     batch_size: int = 32,
-    show_progress: bool = True
+    show_progress: bool = True,
+    *,
+    prefix: str = PASSAGE_PREFIX,
 ) -> List[List[float]]:
     """
     Convert multiple texts to vector embeddings in batches
@@ -112,7 +117,10 @@ def convert_to_vectors_batch(
         batch = texts[i:i + batch_size]
         
         # Batch encoding (model handles batching internally for efficiency)
-        vectors = model.encode(batch, batch_size=len(batch), show_progress_bar=False)
+        vectors = model.encode(
+            [prefix + text for text in batch],
+            batch_size=len(batch), show_progress_bar=False
+        )
         
         # Convert to list format
         all_vectors.extend(vectors.tolist())
