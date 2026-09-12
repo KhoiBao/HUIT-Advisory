@@ -3,11 +3,18 @@
 The JSON `/api/chat` endpoint remains supported. `/api/chat/stream` is a POST
 endpoint consumed with `fetch`, credentials included, and an SSE response body.
 Events are JSON in `data:` frames: `status`, `delta`, `sources`, `done`, `error`.
+Source metadata (including titles and document IDs) is sent through `sources`
+and retained in client history, but is not rendered in either chat interface.
+Public answer text omits citation markers; the client also hides markers in cached answers.
 Only `delta.text` is answer text. `done.feedback` is authoritative feedback state.
 EOF without `done` is an interrupted answer. Do not automatically retry a POST.
 
-Both the full chat page and widget use `ChatStreamService`. They render sanitized
-Markdown from raw text and ignore cached HTML. Provider text is buffered to line
+Both the full chat page and widget use `ChatStreamService` with a shared display
+queue (two Unicode code points every 50 ms), while
+network reception continues. Completion waits for the display queue; abort stops
+pending display updates. The client displays “Đang suy nghĩ…” for server statuses. Empty reply bubbles
+and source lists are hidden, including source lists from cached conversations.
+They render sanitized Markdown from raw text and ignore cached HTML. Provider text is buffered to line
 or sentence boundaries for output checks. Thought parts are excluded. These
 checks remove known internal-commentary patterns; they cannot guarantee that a
 model will never generate an unsupported claim or an unrecognized meta sentence.
@@ -39,8 +46,17 @@ Configuration:
 | Environment variable | Default | Meaning |
 | --- | --- | --- |
 | `GEMINI_MODEL` | `gemini-3.5-flash` | Existing provider model, now configurable |
+| `GEMINI_THINKING_LEVEL` | `low` | Gemini 3 only: `low`, `high`, or `default` to omit the override |
 | `CHAT_MAX_OUTPUT_TOKENS` | `4096` | Generation limit; abnormal finish is reported as interruption |
-| `CHAT_CONTEXT_MAX_CHARS` | `24000` | Evidence character budget, not an exact token count |
+| `CHAT_CONTEXT_MAX_CHARS` | `12000` / `24000` | Evidence character budget: ordinary queries / whole-program or comparison queries. Explicit override applies to both. |
+
+Install the pinned `google-genai==1.55.0` before restarting the server; the previous
+1.5.0 SDK cannot serialize `thinking_level`. `nix develop` installs requirements
+when their hash changes. Context expansion stops when its budget is exhausted;
+complete section/table text remains preferred when it fits. Truncation is still
+reported to generation. Lower context and thinking may affect answer quality;
+validate representative academic questions before treating latency gains as a
+quality improvement. Thinking control follows the [Gemini guide](https://ai.google.dev/gemini-api/docs/generate-content/thinking).
 
 Embeddings use `intfloat/multilingual-e5-base` (768 dimensions). Indexing uses
 the `passage: ` prefix and queries use `query: `; both must be applied by the
@@ -77,7 +93,7 @@ long sections and full-mode documents use multiple child vectors. Full mode now
 means one logical document context, not one vector. Scanned PDF OCR and complex
 merged-cell table semantics are not implemented.
 
-Supply verified metadata on upload: `program` (`CNTT`, `ATTT`, `KHDL`),
+Supply verified metadata on upload: `program` (`CNTT`, `ATTT`, `KHDL`, `TTNT`),
 `curriculum_year`, `cohort` (`K16` format), `issued_date` (`YYYY-MM-DD`), `version`.
 Leave uncertain fields blank. Dates in filenames are never treated as curriculum
 years. Collection indexes for these fields are created on upload.

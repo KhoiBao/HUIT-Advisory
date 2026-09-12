@@ -22,8 +22,6 @@ interface ChatMessage {
 })
 export class ChatbotComponent implements OnInit, AfterViewInit, OnDestroy {
 
-  private static readonly DISPLAY_CHARS_PER_TICK = 2;
-  private static readonly DISPLAY_INTERVAL_MS = 30;
 
   @ViewChild('chatbox') chatboxRef!: ElementRef<HTMLUListElement>;
   @ViewChild('chatInput') chatInputRef!: ElementRef<HTMLTextAreaElement>;
@@ -36,7 +34,6 @@ export class ChatbotComponent implements OnInit, AfterViewInit, OnDestroy {
   apiUrl = environment.apiUrl;
   streamStatus = '';
   private streamController?: AbortController;
-  private displayQueue: Promise<void> = Promise.resolve();
 
   ngOnDestroy() { this.streamController?.abort(); }
 
@@ -190,8 +187,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
   async generateResponse(userMessage: string): Promise<void> {
     const controller = new AbortController();
     this.streamController = controller;
-    this.displayQueue = Promise.resolve();
-    this.streamStatus = 'Đang tìm tài liệu…';
+    this.streamStatus = 'Đang suy nghĩ…';
     const reply: ChatMessage = {
       className: 'incoming',
       content: '', htmlContent: '', sources: []
@@ -203,7 +199,8 @@ Hãy đặt câu hỏi của bạn! 😊`;
         if (event.type === 'status') this.streamStatus = event.message || '';
         if (event.type === 'sources') reply.sources = event.sources || [];
         if (event.type === 'delta') {
-          this.queueTextForDisplay(reply, event.text || '', controller.signal);
+          reply.content += event.text || '';
+          reply.htmlContent = this.processMarkdownSync(reply.content);
           this.streamStatus = '';
         }
         if (event.type === 'done') {
@@ -213,11 +210,9 @@ Hãy đặt câu hỏi của bạn! 😊`;
         this.scrollToBottom();
         this.cdr.detectChanges();
       });
-      await this.displayQueue;
-      this.saveChatHistory();
+      if (!controller.signal.aborted) this.saveChatHistory();
     } catch (error: any) {
       if (!controller.signal.aborted) {
-        await this.displayQueue;
         reply.content += '\n\n' + (error.message || 'Câu trả lời bị gián đoạn. Vui lòng thử lại.');
         reply.htmlContent = this.processMarkdownSync(reply.content);
         this.saveChatHistory();
@@ -230,22 +225,6 @@ Hãy đặt câu hỏi của bạn! 😊`;
         this.cdr.detectChanges();
       }
     }
-  }
-
-  private queueTextForDisplay(reply: ChatMessage, text: string, signal: AbortSignal): void {
-    if (!text) return;
-
-    this.displayQueue = this.displayQueue.then(async () => {
-      const characters = Array.from(text);
-      for (let index = 0; index < characters.length; index += ChatbotComponent.DISPLAY_CHARS_PER_TICK) {
-        if (signal.aborted) return;
-        reply.content += characters.slice(index, index + ChatbotComponent.DISPLAY_CHARS_PER_TICK).join('');
-        reply.htmlContent = this.processMarkdownSync(reply.content);
-        this.scrollToBottom();
-        this.cdr.detectChanges();
-        await new Promise(resolve => setTimeout(resolve, ChatbotComponent.DISPLAY_INTERVAL_MS));
-      }
-    });
   }
 
   private saveChatHistory(): void {

@@ -26,6 +26,15 @@ class GeminiLLM:
                 parts=[types.Part(text=msg['content'][:4000])],
             ))
         contents.append(types.Content(role='user', parts=[types.Part(text=prompt)]))
+        # Gemini 3 supports levels rather than a numeric thinking budget.
+        # Other model families keep their own default configuration.
+        thinking = None
+        if self.model.startswith('gemini-3'):
+            level = os.getenv('GEMINI_THINKING_LEVEL', 'low').strip().lower()
+            if level not in ('low', 'high', 'default'):
+                raise ValueError('GEMINI_THINKING_LEVEL must be low, high or default')
+            if level != 'default':
+                thinking = types.ThinkingConfig(thinking_level=level)
         stream = self.client.models.generate_content_stream(
             model=self.model,
             contents=contents,
@@ -33,6 +42,7 @@ class GeminiLLM:
                 system_instruction=SYSTEM_INSTRUCTION,
                 temperature=0.1,
                 max_output_tokens=int(os.getenv('CHAT_MAX_OUTPUT_TOKENS', '4096')),
+                thinking_config=thinking,
             ),
         )
         try:

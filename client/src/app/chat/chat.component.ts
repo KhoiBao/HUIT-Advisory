@@ -149,7 +149,7 @@ Hãy đặt câu hỏi của bạn! 😊`;
 
     const controller = new AbortController();
     this.streamController = controller;
-    this.streamStatus = 'Đang tìm tài liệu…';
+    this.streamStatus = 'Đang suy nghĩ…';
     const reply: Message = {
       role: 'assistant',
       content: '', htmlContent: '', sources: [], timestamp: new Date()

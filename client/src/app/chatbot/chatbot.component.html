@@ -23,7 +23,6 @@
                 <div *ngIf="chat.className === 'outgoing'">{{ chat.content }}</div>
                 <div *ngIf="chat.className === 'incoming' && chat.content" class="message-content">
                     <div [innerHTML]="chat.htmlContent"></div>
-                    <small *ngFor="let source of chat.sources">[{{ source.id }}] {{ source.title }}<br></small>
                 </div>
             </li>
             <li class="chat incoming" *ngIf="isLoading && streamStatus">

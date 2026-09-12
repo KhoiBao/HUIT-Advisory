@@ -182,10 +182,10 @@ class RAGAgent:
         top_score = max((row[1] for row in ranked), default=0)
         sources, contexts, seen, expanded = [], [], set(), set()
         covered_sections = set()
-        budget = int(os.getenv('CHAT_CONTEXT_MAX_CHARS', '24000'))
         truncated = False
         whole = bool(re.search(r'toàn bộ|đầy đủ|chương trình khung|danh sách.*môn', query, re.I))
         comparing = bool(re.search(r'so sánh|khác nhau|đối chiếu', query, re.I))
+        budget = int(os.getenv('CHAT_CONTEXT_MAX_CHARS', '24000' if whole or comparing else '12000'))
         selected = ranked[:8]
         # Whole curriculum retrieval must not blend different document versions.
         if whole and selected and not comparing:
@@ -193,6 +193,9 @@ class RAGAgent:
             if first_file:
                 selected = [row for row in selected if row[3].payload.get('file_id') == first_file]
         for _, _, _, doc in selected:
+            if budget <= 0:
+                truncated = True
+                break
             payload = doc.payload or {}
             file_key = payload.get('file_id') or payload.get('url') or str(doc.id)
             if (file_key, payload.get('section_id')) in covered_sections:
@@ -206,8 +209,9 @@ class RAGAgent:
                     related = [r for r in related if compatible(r.payload or {}, constraints)]
                     # New records keep complete section text once. Prefer these
                     # ordered units so table rows remain in their original order.
-                    parents = [("section:" + r.payload['section_id'], r.payload['section_text'])
-                               for r in related if r.payload.get('section_text')]
+                    parents = list(dict.fromkeys(
+                        ("section:" + r.payload['section_id'], r.payload['section_text'])
+                        for r in related if r.payload.get('section_text')))
                     if parents and sum(len(t) for _, t in parents) <= budget:
                         blocks = parents
                     else:
@@ -276,7 +280,7 @@ class RAGAgent:
 
     def stream_response(self, user_message, conversation, *, on_retrieval=None):
         started = time.monotonic()
-        yield {'type': 'status', 'message': 'Đang tìm tài liệu…'}
+        yield {'type': 'status', 'message': 'Đang suy nghĩ…'}
         query = resolve_query(user_message, conversation)
         retrieved = self.retrieve(query)
         if on_retrieval is not None:
@@ -289,9 +293,9 @@ class RAGAgent:
                 self.logger.exception('Unanswered logging unavailable')
             return
         yield {'type': 'sources', 'sources': retrieved['sources']}
-        yield {'type': 'status', 'message': 'Đang soạn câu trả lời…'}
+        yield {'type': 'status', 'message': 'Đang suy nghĩ…'}
         prompt = self.build_prompt(conversation, user_message, retrieved)
-        guard = AnswerGuard(s['id'] for s in retrieved['sources'])
+        guard = AnswerGuard((s['id'] for s in retrieved['sources']), show_citations=False)
         emitted = False
         stream = self.llm.stream_answer(prompt, conversation)
         try:

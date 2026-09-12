@@ -1,4 +1,5 @@
 APP_PORT ?= 8087
+.DEFAULT_GOAL := test-chat
 SCALER_PORT ?= 8090
 AUTOSCALER_URL ?= http://127.0.0.1:$(SCALER_PORT)
 TARGET_URL ?= http://127.0.0.1:$(APP_PORT)
@@ -15,6 +16,9 @@ CHATBOT_ENDPOINT ?= /api/chat
 CHATBOT_LOAD_SCRIPT ?= loadtest/k6_chat.js
 PAYLOAD_FILE ?= payloads/chat.json
 CHATBOT_MESSAGE ?= Xin chao
+GEMINI_TEST_QUERY ?= Ngành công nghệ thông tin có môn học tiên quyết nào?
+GEMINI_TEST_TIMEOUT ?= 90s
+export GEMINI_TEST_QUERY GEMINI_TEST_TIMEOUT
 EVAL_DATASET ?= evaluation_queries_50.csv
 EVAL_ANNOTATIONS ?=
 EVAL_K ?= 5
@@ -39,6 +43,11 @@ MAX_DURATION ?= 10m
 REQUEST_TIMEOUT ?= 30s
 
 .PHONY: help app-run scale-run stack-deploy stack-rm scale-up scale-down simulate-chat seed-feedback test-chat test-evaluation eval-retrieval eval-generation eval-full
+.PHONY: test-gemini
+
+# Live RAG/Gemini latency probe; consumes API quota, no database writes.
+test-gemini:
+	$(NIX_DEVELOP) timeout "$$GEMINI_TEST_TIMEOUT" python -u measure_chat_latency.py --query "$$GEMINI_TEST_QUERY"
 
 test-chat:
 	$(NIX_DEVELOP) python -m unittest discover -s tests -v
@@ -66,6 +75,7 @@ help:
 	  'make simulate-chat # dung k6 tao luong request chat de sinh rate metric' \
 	  'make seed-feedback # dung k6 tao du lieu feedback ngau nhien cho admin' \
 	  'make test-evaluation # chay test evaluator offline' \
+	  'make test-gemini  # do latency Gemini/RAG live; GEMINI_TEST_QUERY="..." GEMINI_TEST_TIMEOUT=90s' \
 	  'make eval-retrieval # danh gia retrieval theo dataset' \
 	  'make eval-generation # danh gia generation theo dataset' \
 	  'make eval-full      # danh gia retrieval + generation'

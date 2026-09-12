@@ -31,7 +31,8 @@
   </div>
 
   <div class="messages-container" #messagesContainer>
-    <div class="message" *ngFor="let msg of messages" [ngClass]="msg.role">
+    <ng-container *ngFor="let msg of messages">
+    <div class="message" *ngIf="msg.role === 'user' || msg.content" [ngClass]="msg.role">
       <div class="message-avatar">
         <i *ngIf="msg.role === 'assistant'" class="fa-solid fa-robot"></i>
         <i *ngIf="msg.role === 'user'" class="fa-solid fa-user"></i>
@@ -42,14 +43,12 @@
         </div>
         <div class="message-bubble markdown-content" *ngIf="msg.role === 'assistant'" [innerHTML]="msg.htmlContent">
         </div>
-        <div *ngIf="msg.sources?.length" class="message-sources">
-          <small *ngFor="let source of msg.sources">[{{ source.id }}] {{ source.title }}<br></small>
-        </div>
         <div class="message-time">
           {{ msg.timestamp | date: 'HH:mm' }}
         </div>
       </div>
     </div>
+    </ng-container>
 
     <div class="message assistant" *ngIf="isLoading && streamStatus">
       <div class="message-avatar">
