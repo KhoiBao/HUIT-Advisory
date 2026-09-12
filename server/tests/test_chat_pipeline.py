@@ -106,6 +106,12 @@ class ParserTests(unittest.TestCase):
 
 
 class AnswerTests(unittest.TestCase):
+    def test_latency_repro_single_sentence_is_held_until_end(self):
+        guard = AnswerGuard(['S1'], show_citations=False)
+        for part in ['Môn học ', 'này có ', '3 tín chỉ.']:
+            self.assertEqual(guard.feed(part), '')
+        self.assertEqual(guard.feed('', final=True), 'Môn học này có 3 tín chỉ.')
+
     def test_split_internal_commentary_never_emitted(self):
         guard = AnswerGuard(['S1'])
         output = ''.join(guard.feed(part) for part in [
@@ -149,8 +155,30 @@ class AnswerTests(unittest.TestCase):
         llm.client = types.SimpleNamespace(models=types.SimpleNamespace(generate_content_stream=lambda **kw: iter([chunk])))
         self.assertEqual(''.join(llm.stream_answer('context')), 'Câu trả lời')
 
+    def test_gemini3_uses_low_thinking_and_allows_provider_default(self):
+        llm = GeminiLLM.__new__(GeminiLLM)
+        llm.model = 'gemini-3.5-flash'
+        generate = Mock(side_effect=lambda **kw: iter([]))
+        llm.client = types.SimpleNamespace(models=types.SimpleNamespace(generate_content_stream=generate))
+        with patch.dict('os.environ', {'GEMINI_THINKING_LEVEL': 'low'}):
+            list(llm.stream_answer('context'))
+        self.assertEqual(generate.call_args.kwargs['config'].thinking_config.thinking_level.value, 'LOW')
+        with patch.dict('os.environ', {'GEMINI_THINKING_LEVEL': 'default'}):
+            list(llm.stream_answer('context'))
+        self.assertIsNone(generate.call_args.kwargs['config'].thinking_config)
+
 
 class RetrievalTests(unittest.TestCase):
+    def test_expansion_stops_after_budget_exhausted(self):
+        self.add(1, text='TARGET', file_id='a', section_id='one')
+        self.add(2, text='TARGET', file_id='b', section_id='two')
+        with patch.dict('os.environ', {'CHAT_CONTEXT_MAX_CHARS': '6'}), \
+                patch.object(self.agent, '_related', return_value=([], False)) as related:
+            result = self.agent.retrieve('TARGET')
+        self.assertEqual(sum(len(c['text']) for c in result['context']), 6)
+        self.assertEqual(related.call_count, 1)
+        self.assertTrue(result['truncated'])
+
     def setUp(self):
         self.agent = RAGAgent.__new__(RAGAgent)
         self.agent.collection_name = 'test'

@@ -82,7 +82,7 @@ def chat_stream():
         answer = []
         stream = rag_agent.stream_response(message, history)
         try:
-            yield encode_event({'type': 'status', 'message': 'Đang xử lý…', 'turn_id': turn_id})
+            yield encode_event({'type': 'status', 'message': 'Đang suy nghĩ…', 'turn_id': turn_id})
             for event in stream:
                 if not store.is_active(turn_id):
                     raise TurnCancelled()

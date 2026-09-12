@@ -15,15 +15,68 @@ export interface ChatStreamEvent {
 
 @Injectable({ providedIn: 'root' })
 export class ChatStreamService {
+  // Shared by the full chat page and widget: 2 / 50 ms ≈ 40 characters/second.
+  private static readonly DISPLAY_CHARS_PER_TICK = 2;
+  private static readonly DISPLAY_INTERVAL_MS = 25;
+
   constructor(private sanitizer: DomSanitizer) {}
 
   render(text: string): string {
     // Never trust provider HTML or cached HTML from localStorage.
-    const html = marked.parse(text, { async: false, breaks: true, gfm: true });
+    const html = marked.parse(text.replace(/\[S\d+\]/g, ''), { async: false, breaks: true, gfm: true });
     return this.sanitizer.sanitize(SecurityContext.HTML, html) || '';
   }
 
   async send(message: string, signal: AbortSignal, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
+    // Keep reading the network while displaying small pieces at a steady pace.
+    // Each request owns its queue, so reset/navigation cannot mix replies.
+    let queue = Promise.resolve();
+    let displayError: unknown;
+    let started = false;
+    const pause = () => new Promise<void>(resolve => {
+      const finish = () => {
+        clearTimeout(timer);
+        signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, ChatStreamService.DISPLAY_INTERVAL_MS);
+      signal.addEventListener('abort', finish, { once: true });
+      if (signal.aborted) finish();
+    });
+    try {
+      await this.readStream(message, signal, event => {
+        if (signal.aborted) return;
+        if (event.type === 'sources') {
+          onEvent(event);
+          return;
+        }
+        if (event.type === 'status') {
+          if (!started) onEvent({ type: 'status', message: 'Đang suy nghĩ…' });
+          return;
+        }
+        queue = queue.then(async () => {
+          if (signal.aborted || displayError) return;
+          if (event.type !== 'delta') {
+            onEvent(event);
+            return;
+          }
+          const characters = Array.from(event.text || '');
+          for (let index = 0; index < characters.length; index += ChatStreamService.DISPLAY_CHARS_PER_TICK) {
+            if (signal.aborted) return;
+            started = true;
+            onEvent({ type: 'delta', text: characters.slice(index, index + ChatStreamService.DISPLAY_CHARS_PER_TICK).join('') });
+            await pause();
+          }
+        }).catch(error => { displayError = error; });
+      });
+    } finally {
+      await queue;
+    }
+    signal.throwIfAborted();
+    if (displayError) throw displayError;
+  }
+
+  private async readStream(message: string, signal: AbortSignal, onEvent: (event: ChatStreamEvent) => void): Promise<void> {
     const response = await fetch(`${environment.apiUrl}/chat/stream`, {
       method: 'POST', credentials: 'include', signal,
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
