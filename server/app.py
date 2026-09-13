@@ -17,6 +17,7 @@ from services.metrics_service import (
 )
 from routes.chat import chat_bp
 from routes.admin import admin_bp
+from routes.auth import auth_bp
 
 app = Flask(__name__)
 app.secret_key = os.getenv('CHATBOT_SECRET_KEY', 'local-dev-chatbot-session-secret')
@@ -127,6 +128,7 @@ app.register_blueprint(swaggerui_blueprint, url_prefix=SWAGGER_URL)
 
 # Register blueprints with API prefix
 app.register_blueprint(chat_bp, url_prefix='/api')
+app.register_blueprint(auth_bp, url_prefix='/api/auth')
 app.register_blueprint(admin_bp, url_prefix='/api/admin')
 
 @app.route('/')

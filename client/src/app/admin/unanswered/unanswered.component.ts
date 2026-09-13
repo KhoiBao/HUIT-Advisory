@@ -28,7 +28,7 @@ export class UnansweredQuestionsComponent implements OnInit {
     async loadQuestions() {
         this.loading = true;
         try {
-            const response = await fetch(`${this.apiUrl}/unanswered`);
+            const response = await fetch(`${this.apiUrl}/unanswered`, { credentials: 'include' });
             if (!response.ok) throw new Error('Lỗi tải dữ liệu');
             const data = await response.json();
             // Khởi tạo input_answer rỗng cho từng câu hỏi
@@ -47,6 +47,7 @@ export class UnansweredQuestionsComponent implements OnInit {
         try {
             const response = await fetch(`${this.apiUrl}/unanswered/${q.id}/resolve`, {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ answer: q.input_answer })
             });
@@ -65,7 +66,8 @@ export class UnansweredQuestionsComponent implements OnInit {
         if (!confirm('Xoá câu hỏi này?')) return;
         try {
             const response = await fetch(`${this.apiUrl}/unanswered/${id}`, {
-                method: 'DELETE'
+                method: 'DELETE',
+                credentials: 'include'
             });
             if (response.ok) {
                 this.questions = this.questions.filter(q => q.id !== id);

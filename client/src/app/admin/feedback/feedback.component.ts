@@ -62,7 +62,7 @@ export class FeedbackComponent implements OnInit {
     this.cdr.detectChanges();
 
     try {
-      const response = await fetch(`${this.apiUrl}/feedback?limit=${this.pagination.limit}&offset=${offset}`);
+      const response = await fetch(`${this.apiUrl}/feedback?limit=${this.pagination.limit}&offset=${offset}`, { credentials: 'include' });
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: Failed to fetch feedback`);
       }

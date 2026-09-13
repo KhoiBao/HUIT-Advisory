@@ -1,4 +1,6 @@
 import { Component } from '@angular/core';
+import { Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
 
 @Component({
   standalone: false,
@@ -7,6 +9,13 @@ import { Component } from '@angular/core';
   styleUrls: ['./admin.component.scss']
 })
 export class AdminComponent {
+  constructor(private auth: AuthService, private router: Router) {}
+
+  async logout(): Promise<void> {
+    await this.auth.logout();
+    await this.router.navigate(['/login']);
+  }
+
   navItems = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: 'fa-solid fa-chart-line' },
     { path: '/admin/feedback', label: 'Feedback', icon: 'fa-solid fa-star-half-stroke' },

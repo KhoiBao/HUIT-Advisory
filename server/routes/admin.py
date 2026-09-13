@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from werkzeug.utils import secure_filename
 from services.config_service import config
 from services.knowledge_service import insert_from_url
@@ -20,6 +20,7 @@ from qdrant_client.models import (
     Distance,
     VectorParams,
     PointStruct,
+    PointVectors,
     PayloadSchemaType,
     Filter,
     FieldCondition,
@@ -35,12 +36,36 @@ import tempfile
 import re
 import time
 import uuid
-from database import ChatSessionFeedback, SessionLocal, UnansweredQuestion, vn_timezone
+from database import AdminUser, ChatSessionFeedback, SessionLocal, UnansweredQuestion, vn_timezone
 
 logging.basicConfig(level=logging.INFO)
 
 admin_bp = Blueprint('admin', __name__)
 scaler_service = None
+
+
+@admin_bp.before_request
+def require_admin():
+    # Browser CORS preflight requests do not include the authenticated session.
+    # Flask-CORS will answer OPTIONS; authorization is enforced on the real request.
+    if request.method == 'OPTIONS':
+        return None
+
+    user_id = session.get('admin_user_id')
+    if not user_id:
+        return jsonify({'success': False, 'error': 'Admin authentication required.'}), 403
+    if session.get('admin_role') == 'admin':
+        return None
+
+    # Refresh the role for sessions created before the role was stored in Flask session.
+    db = SessionLocal()
+    try:
+        user = db.query(AdminUser).filter_by(id=user_id, is_active=True, role='admin').first()
+        if user is None:
+            return jsonify({'success': False, 'error': 'Admin authentication required.'}), 403
+        session['admin_role'] = user.role
+    finally:
+        db.close()
 
 # Initialize Qdrant client with extended timeout
 qdrant_client = QdrantClient(
@@ -516,9 +541,10 @@ def delete_point(point_id):
         logging.warning("Ignoring query collection override; using configured collection")
     
     try:
+        qdrant_point_id = int(point_id) if point_id.isdigit() else point_id
         qdrant_client.delete(
             collection_name=target_collection,
-            points_selector=[point_id]
+            points_selector=[qdrant_point_id]
         )
         return jsonify({
             "message": f"Point {point_id} deleted successfully",
@@ -886,7 +912,10 @@ def list_documents():
         results, _ = qdrant_client.scroll(
             collection_name=collection_name,
             limit=10000,
-            with_payload=["file_id", "filename", "original_filename", "title", "created_at", "file_type"],
+            with_payload=[
+                "file_id", "filename", "original_filename", "title", "created_at", "file_type",
+                "program", "cohort", "curriculum_year", "issued_date", "version", "tags",
+            ],
             with_vectors=False
         )
         
@@ -911,7 +940,13 @@ def list_documents():
                     "file_id": file_id,
                     "filename": fname,
                     "title": display_title,
-                    "created_at": payload.get("created_at")
+                    "created_at": payload.get("created_at"),
+                    "program": payload.get("program"),
+                    "cohort": payload.get("cohort"),
+                    "curriculum_year": payload.get("curriculum_year"),
+                    "issued_date": payload.get("issued_date"),
+                    "version": payload.get("version"),
+                    "tags": payload.get("tags") or [],
                 }
         
         return jsonify({
@@ -921,6 +956,136 @@ def list_documents():
     except Exception as e:
         logging.error(f"Error listing documents: {str(e)}")
         return jsonify({"error": str(e)}), 500
+
+
+@admin_bp.route('/documents/<path:file_id>/nodes', methods=['GET'])
+def list_document_nodes(file_id):
+    """Return the indexed nodes belonging to one document for admin inspection."""
+    try:
+        document_filter = Filter(should=[
+            FieldCondition(key="file_id", match=MatchValue(value=file_id)),
+            FieldCondition(key="filename", match=MatchValue(value=file_id)),
+        ])
+        points, _ = qdrant_client.scroll(
+            collection_name=collection_name,
+            scroll_filter=document_filter,
+            limit=10000,
+            with_payload=True,
+            with_vectors=False,
+        )
+        nodes = []
+        for index, point in enumerate(points):
+            payload = point.payload or {}
+            nodes.append({
+                "id": str(point.id),
+                "index": payload.get("chunk_index", index),
+                "title": payload.get("title") or payload.get("section") or f"Node {index + 1}",
+                "content": _extract_payload_text(payload),
+                "payload": payload,
+            })
+        nodes.sort(key=lambda item: (item["index"] if isinstance(item["index"], int) else 0, item["id"]))
+        return jsonify({"file_id": file_id, "nodes": nodes, "count": len(nodes)}), 200
+    except Exception as e:
+        logging.error(f"Error listing nodes for document {file_id}: {str(e)}")
+        return jsonify({"error": str(e)}), 500
+
+
+@admin_bp.route('/documents/<path:file_id>/nodes', methods=['POST'])
+def create_document_node(file_id):
+    """Create and embed a new node under an existing document."""
+    data = request.get_json(silent=True) or {}
+    title = str(data.get('title') or '').strip()
+    content = str(data.get('content') or '').strip()
+    if not content:
+        return jsonify({'error': 'Nội dung node không được để trống'}), 400
+
+    try:
+        document_filter = Filter(should=[
+            FieldCondition(key="file_id", match=MatchValue(value=file_id)),
+            FieldCondition(key="filename", match=MatchValue(value=file_id)),
+        ])
+        existing_nodes, _ = qdrant_client.scroll(
+            collection_name=collection_name,
+            scroll_filter=document_filter,
+            limit=10000,
+            with_payload=True,
+            with_vectors=False,
+        )
+        if not existing_nodes:
+            return jsonify({'error': 'Không tìm thấy tài liệu'}), 404
+
+        source_payload = dict(existing_nodes[0].payload or {})
+        chunk_indexes = [
+            point.payload.get('chunk_index') for point in existing_nodes
+            if isinstance((point.payload or {}).get('chunk_index'), int)
+        ]
+        chunk_index = max(chunk_indexes, default=-1) + 1
+        point_id = str(uuid.uuid4())
+        source_payload.update({
+            'file_id': file_id,
+            'chunk_index': chunk_index,
+            'title': title or f'Node {chunk_index + 1}',
+            'text': content,
+            'node_created_at': datetime.now(vn_timezone).isoformat(),
+        })
+        source_payload.pop('content', None)
+        source_payload.pop('body', None)
+
+        from services.vector_service import convert_to_vector
+        qdrant_client.upsert(
+            collection_name=collection_name,
+            points=[PointStruct(
+                id=point_id,
+                vector=convert_to_vector(content).tolist(),
+                payload=source_payload,
+            )],
+            wait=True,
+        )
+        return jsonify({
+            'message': 'Node đã được tạo',
+            'node': {
+                'id': point_id,
+                'index': chunk_index,
+                'title': source_payload['title'],
+                'content': content,
+                'payload': source_payload,
+            },
+        }), 201
+    except Exception as e:
+        logging.error(f"Error creating node in document {file_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
+@admin_bp.route('/documents/<path:file_id>/nodes/<point_id>', methods=['PUT'])
+def update_document_node(file_id, point_id):
+    """Update editable metadata/content for one indexed node."""
+    data = request.get_json(silent=True) or {}
+    payload = {}
+    if 'title' in data:
+        payload['title'] = str(data.get('title') or '').strip()
+    if 'content' in data:
+        payload['text'] = str(data.get('content') or '')
+    if not payload:
+        return jsonify({'error': 'Cần có title hoặc content để cập nhật'}), 400
+    try:
+        qdrant_point_id = int(point_id) if point_id.isdigit() else point_id
+        qdrant_client.set_payload(
+            collection_name=collection_name,
+            payload=payload,
+            points=[qdrant_point_id],
+            wait=True,
+        )
+        if 'content' in data:
+            from services.vector_service import convert_to_vector
+            qdrant_client.update_vectors(
+                collection_name=collection_name,
+                points=[PointVectors(id=qdrant_point_id, vector=convert_to_vector(payload['text']).tolist())],
+                wait=True,
+            )
+        return jsonify({'message': 'Node đã được cập nhật', 'id': point_id}), 200
+    except Exception as e:
+        logging.error(f"Error updating node {point_id} in document {file_id}: {str(e)}")
+        return jsonify({'error': str(e)}), 500
 
 @admin_bp.route('/unanswered', methods=['GET'])
 def list_unanswered():

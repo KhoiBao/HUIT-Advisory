@@ -34,6 +34,15 @@ Chatbot hiện dùng:
 - 1 user vẫn giữ đúng 1 session
 - không bị mất context chat khi request đi sang replica khác
 
+## Admin authentication
+
+Các màn quản trị nằm tại `/admin` và yêu cầu tài khoản admin. Lần khởi động đầu tiên sẽ tạo tài khoản trong SQLite:
+
+- Email: `admin@huit.gmail.com`
+- Mật khẩu: `admin123`
+
+Mật khẩu được lưu dưới dạng hash trong bảng `admin_users`. API `/api/admin/*` trả `403` nếu session không có quyền admin.
+
 ## Chạy local
 
 ### 1. Chạy chatbot app

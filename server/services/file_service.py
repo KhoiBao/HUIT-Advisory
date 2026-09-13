@@ -147,12 +147,13 @@ def read_pdf_file(file_path: str) -> str:
 
 
 def read_xls_file(file_path: str) -> str:
-    """Read content from XLS file"""
+    """Read legacy XLS and modern XLSX files with their matching engine."""
     try:
         import pandas as pd
 
-        # Read the Excel file
-        df = pd.read_excel(file_path, engine="xlrd")
+        extension = os.path.splitext(file_path)[1].lower()
+        engine = "xlrd" if extension == ".xls" else "openpyxl"
+        df = pd.read_excel(file_path, engine=engine)
 
         # Convert DataFrame to string representation
         content_parts = []
@@ -177,7 +178,7 @@ def read_xls_file(file_path: str) -> str:
 
     except ImportError:
         raise ValueError(
-            "Missing required library for XLS support. Please install pandas and xlrd."
+            "Missing required Excel library. Please install pandas, xlrd (XLS), and openpyxl (XLSX)."
         )
     except Exception as e:
         raise ValueError(f"Error reading XLS file: {str(e)}")

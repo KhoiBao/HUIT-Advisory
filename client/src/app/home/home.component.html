@@ -2,11 +2,10 @@
   <header class="header">
     <div class="container">
       <div class="logo">
-        <h1><i class="fa-solid fa-graduation-cap"></i> HUIT IT Faculty</h1>
-        <p>Chatbot Hỗ trợ Sinh viên</p>
-      </div>
-      <nav>
-        <a routerLink="/admin" class="admin-btn"><i class="fa-solid fa-lock"></i> Admin Portal</a>
+      <h1><i class="fa-solid fa-graduation-cap"></i> HUIT IT Faculty</h1>
+      <p>Chatbot Hỗ trợ Sinh viên</p>
+    </div>
+    <nav>
         <app-chat-feedback
           [status]="feedbackStatus"
           [panelOpen]="feedbackPanelOpen"
@@ -33,9 +32,6 @@
         <div class="cta-buttons">
           <a routerLink="/chat" class="btn-primary">
             <i class="fa-solid fa-comments"></i> Bắt đầu Chat
-          </a>
-          <a routerLink="/admin" class="btn-secondary">
-            <i class="fa-solid fa-gear"></i> Quản trị Hệ thống
           </a>
         </div>
       </div>
