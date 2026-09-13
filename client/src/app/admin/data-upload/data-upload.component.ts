@@ -161,6 +161,7 @@ export class DataUploadComponent implements OnInit {
 
       const response = await fetch(`${this.apiUrl}/upload-file`, {
         method: 'POST',
+        credentials: 'include',
         body: formData
       });
 
@@ -216,6 +217,7 @@ export class DataUploadComponent implements OnInit {
     try {
       const response = await fetch(`${this.apiUrl}/insert-url`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           url: this.urlForm.url,
@@ -257,6 +259,7 @@ export class DataUploadComponent implements OnInit {
     try {
       const response = await fetch(`${this.apiUrl}/crawl-sitemap`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           sitemap_url: this.sitemapForm.sitemap_url
@@ -294,6 +297,7 @@ export class DataUploadComponent implements OnInit {
     try {
       const response = await fetch(`${this.apiUrl}/crawl-product`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           product_url: this.productForm.product_url

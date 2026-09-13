@@ -12,6 +12,7 @@ export class ApiService {
   async get<T>(endpoint: string): Promise<T> {
     const response = await fetch(`${this.apiUrl}${endpoint}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json'
       }
@@ -27,6 +28,7 @@ export class ApiService {
   async post<T>(endpoint: string, data: any): Promise<T> {
     const response = await fetch(`${this.apiUrl}${endpoint}`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json'
       },
@@ -43,6 +45,7 @@ export class ApiService {
   async delete<T>(endpoint: string): Promise<T> {
     const response = await fetch(`${this.apiUrl}${endpoint}`, {
       method: 'DELETE',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json'
       }

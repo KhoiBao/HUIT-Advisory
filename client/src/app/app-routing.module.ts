@@ -9,13 +9,20 @@ import { SearchComponent } from './admin/search/search.component';
 import { DocumentsComponent } from './admin/documents/documents.component';
 import { UnansweredQuestionsComponent } from './admin/unanswered/unanswered.component';
 import { FeedbackComponent } from './admin/feedback/feedback.component';
+import { AdminLoginComponent } from './admin/login/login.component';
+import { ForbiddenComponent } from './admin/forbidden/forbidden.component';
+import { AdminGuard } from './guards/admin.guard';
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
   { path: 'chat', component: ChatComponent },
+  { path: 'login', component: AdminLoginComponent },
+  { path: 'admin/login', redirectTo: 'login', pathMatch: 'full' },
+  { path: '403', component: ForbiddenComponent },
   {
     path: 'admin',
     component: AdminComponent,
+    canActivate: [AdminGuard],
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: DashboardComponent },

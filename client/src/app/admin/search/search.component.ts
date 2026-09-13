@@ -52,7 +52,8 @@ export class SearchComponent implements OnInit {
     try {
       const data = await firstValueFrom(
         this.http.post<any>(`${this.apiUrl}/search`, body, {
-          headers: { 'Content-Type': 'application/json' }
+          headers: { 'Content-Type': 'application/json' },
+          withCredentials: true
         })
       );
 
@@ -125,7 +126,7 @@ export class SearchComponent implements OnInit {
         ? `${this.apiUrl}/delete/${pointId}?collection=${this.searchCollection}`
         : `${this.apiUrl}/delete/${pointId}`;
 
-      const result = await firstValueFrom(this.http.delete<any>(url));
+      const result = await firstValueFrom(this.http.delete<any>(url, { withCredentials: true }));
 
       // Remove from results
       this.searchResults = this.searchResults.filter(r => r.id !== pointId);

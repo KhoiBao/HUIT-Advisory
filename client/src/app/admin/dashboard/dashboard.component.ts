@@ -30,7 +30,7 @@ export class DashboardComponent implements OnInit {
     this.error = '';
     this.setLoading(true);
     try {
-      const response = await fetch(`${this.apiUrl}/stats`);
+      const response = await fetch(`${this.apiUrl}/stats`, { credentials: 'include' });
       
       console.log('Stats response status:', response.status);
       
@@ -52,7 +52,7 @@ export class DashboardComponent implements OnInit {
 
   async loadCollections() {
     try {
-      const response = await fetch(`${this.apiUrl}/collections`);
+      const response = await fetch(`${this.apiUrl}/collections`, { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch collections');
       
       const data = await response.json();

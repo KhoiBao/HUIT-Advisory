@@ -24,7 +24,7 @@ export class DocumentsComponent implements OnInit {
         this.loading = true;
         this.error = '';
         try {
-            const response = await fetch(`${this.apiUrl}/documents`);
+            const response = await fetch(`${this.apiUrl}/documents`, { credentials: 'include' });
             if (!response.ok) throw new Error('Không thể tải danh sách tài liệu');
             const data = await response.json();
             this.documents = data.documents || [];
@@ -51,7 +51,8 @@ export class DocumentsComponent implements OnInit {
 
         try {
             const response = await fetch(`${this.apiUrl}/documents/${idToDelete}`, {
-                method: 'DELETE'
+                method: 'DELETE',
+                credentials: 'include'
             });
             if (response.ok) {
                 await this.loadDocuments(); // Refresh after all related nodes are removed

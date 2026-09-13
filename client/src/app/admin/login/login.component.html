@@ -1,0 +1,17 @@
+<main class="login-page">
+  <form class="login-card" (ngSubmit)="submit()">
+    <div class="login-heading">
+      <i class="fa-solid fa-shield-halved"></i>
+      <h1>Đăng nhập quản trị</h1>
+      <p>Chỉ tài khoản admin mới có quyền truy cập khu vực này.</p>
+    </div>
+
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" [(ngModel)]="email" autocomplete="username" required>
+    <label for="password">Mật khẩu</label>
+    <input id="password" name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required>
+    <p class="error" *ngIf="error">{{ error }}</p>
+    <button type="submit" [disabled]="loading">{{ loading ? 'Đang đăng nhập...' : 'Đăng nhập' }}</button>
+    <a routerLink="/">Về trang chủ</a>
+  </form>
+</main>

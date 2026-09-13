@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, session
 from werkzeug.utils import secure_filename
 from services.config_service import config
 from services.knowledge_service import insert_from_url
@@ -41,6 +41,12 @@ logging.basicConfig(level=logging.INFO)
 
 admin_bp = Blueprint('admin', __name__)
 scaler_service = None
+
+
+@admin_bp.before_request
+def require_admin():
+    if not session.get('admin_user_id') or session.get('admin_role') != 'admin':
+        return jsonify({'success': False, 'error': 'Admin authentication required.'}), 403
 
 # Initialize Qdrant client with extended timeout
 qdrant_client = QdrantClient(
