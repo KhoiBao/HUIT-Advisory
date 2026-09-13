@@ -20,10 +20,31 @@
     </div>
 
     <div class="stats-bar">
-      <span>Tổng số tệp: <strong>{{ documents.length }}</strong></span>
+      <span>Đang hiển thị <strong>{{ filteredDocuments.length }}</strong> / {{ documents.length }} tài liệu</span>
       <button (click)="loadDocuments()" class="refresh-btn" [disabled]="loading || !!deletingDocumentId">
         <i class="fa-solid fa-rotate"></i> Làm mới
       </button>
+    </div>
+
+    <div class="filters-panel">
+      <label class="search-field"><i class="fa-solid fa-magnifying-glass"></i>
+        <input [(ngModel)]="documentQuery" placeholder="Tìm theo tên, tiêu đề, phiên bản..." />
+      </label>
+      <select [(ngModel)]="programFilter" aria-label="Lọc theo ngành">
+        <option value="">Tất cả ngành</option><option value="CNTT">CNTT</option><option value="ATTT">ATTT</option>
+        <option value="KHDL">KHDL</option><option value="TTNT">TTNT</option>
+      </select>
+      <input [(ngModel)]="cohortFilter" placeholder="Khóa (K18)" aria-label="Lọc theo khóa" />
+      <input [(ngModel)]="yearFilter" placeholder="Năm" aria-label="Lọc theo năm" />
+      <input [(ngModel)]="tagFilter" placeholder="Nhãn (tags)" aria-label="Lọc theo nhãn" />
+      <select [(ngModel)]="documentSort" aria-label="Sắp xếp tài liệu">
+        <option value="created_at_desc">Mới tải lên trước</option>
+        <option value="created_at_asc">Cũ tải lên trước</option>
+        <option value="filename_asc">Tên A → Z</option>
+        <option value="filename_desc">Tên Z → A</option>
+        <option value="program_asc">Ngành A → Z</option>
+        <option value="curriculum_year_desc">Năm mới → cũ</option>
+      </select>
     </div>
 
     <table class="data-table">
@@ -36,11 +57,16 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let doc of documents">
+        <tr *ngFor="let doc of filteredDocuments">
           <td class="filename">{{ doc.filename }}</td>
-          <td>{{ doc.title }}</td>
+          <td>{{ doc.title }}<small class="metadata" *ngIf="doc.program || doc.cohort || doc.curriculum_year">
+            {{ doc.program || '' }} {{ doc.cohort || '' }} {{ doc.curriculum_year || '' }}
+          </small></td>
           <td>{{ doc.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
           <td class="actions">
+            <button class="view-btn" title="Xem các node và nội dung" (click)="openDocument(doc)">
+              <i class="fa-solid fa-eye"></i><span class="sr-only">Xem chi tiết</span>
+            </button>
             <button class="delete-btn" [disabled]="!!deletingDocumentId" [attr.aria-busy]="deletingDocumentId === doc.file_id"
               [title]="deletingDocumentId === doc.file_id ? 'Đang xoá tài liệu' : 'Xoá tài liệu'" (click)="deleteDocument(doc)">
               <i [class]="deletingDocumentId === doc.file_id ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-trash-can'"></i>
@@ -48,8 +74,8 @@
             </button>
           </td>
         </tr>
-        <tr *ngIf="documents.length === 0">
-          <td colspan="4" class="empty-msg">Chưa có tài liệu nào được tải lên.</td>
+        <tr *ngIf="filteredDocuments.length === 0">
+          <td colspan="4" class="empty-msg">{{ documents.length ? 'Không có tài liệu phù hợp bộ lọc.' : 'Chưa có tài liệu nào được tải lên.' }}</td>
         </tr>
       </tbody>
     </table>

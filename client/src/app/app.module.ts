@@ -18,6 +18,7 @@ import { ChatFeedbackComponent } from './chat-feedback/chat-feedback.component';
 import { FeedbackComponent } from './admin/feedback/feedback.component';
 import { AdminLoginComponent } from './admin/login/login.component';
 import { ForbiddenComponent } from './admin/forbidden/forbidden.component';
+import { DocumentDetailComponent } from './admin/document-detail/document-detail.component';
 
 @NgModule({
   declarations: [
@@ -32,7 +33,8 @@ import { ForbiddenComponent } from './admin/forbidden/forbidden.component';
     DocumentsComponent,
     UnansweredQuestionsComponent,
     AdminLoginComponent,
-    ForbiddenComponent
+    ForbiddenComponent,
+    DocumentDetailComponent
   ],
   imports: [
     BrowserModule,

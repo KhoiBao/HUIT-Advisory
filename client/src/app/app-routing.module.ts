@@ -12,6 +12,7 @@ import { FeedbackComponent } from './admin/feedback/feedback.component';
 import { AdminLoginComponent } from './admin/login/login.component';
 import { ForbiddenComponent } from './admin/forbidden/forbidden.component';
 import { AdminGuard } from './guards/admin.guard';
+import { DocumentDetailComponent } from './admin/document-detail/document-detail.component';
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
@@ -28,6 +29,7 @@ const routes: Routes = [
       { path: 'dashboard', component: DashboardComponent },
       { path: 'feedback', component: FeedbackComponent },
       { path: 'documents', component: DocumentsComponent },
+      { path: 'documents/:fileId', component: DocumentDetailComponent },
       { path: 'unanswered', component: UnansweredQuestionsComponent },
       { path: 'data-upload', component: DataUploadComponent },
       { path: 'search', component: SearchComponent }

@@ -1,0 +1,31 @@
+<div class="detail-page">
+  <button class="back-btn" (click)="back()"><i class="fa-solid fa-arrow-left"></i> Quay lại danh sách</button>
+  <div *ngIf="loading" class="state">Đang tải nội dung tài liệu...</div>
+  <div *ngIf="error" class="state error">{{ error }} <button (click)="loadNodes()">Thử lại</button></div>
+  <ng-container *ngIf="!loading && !error">
+    <header class="detail-header">
+      <div><h1><i class="fa-solid fa-file-lines"></i> {{ document?.title || document?.filename }}</h1><p>{{ document?.filename }}</p></div>
+      <div class="header-actions"><span class="node-count">{{ filteredNodes.length }} / {{ nodes.length }} node</span><button class="add-node-btn" (click)="openAddForm()" [disabled]="showingAddForm || addingNode"><i class="fa-solid fa-plus"></i> Thêm node</button></div>
+    </header>
+    <div class="metadata">
+      <span *ngIf="document?.program">Ngành: {{ document.program }}</span><span *ngIf="document?.cohort">Khóa: {{ document.cohort }}</span>
+      <span *ngIf="document?.curriculum_year">Năm: {{ document.curriculum_year }}</span><span *ngIf="document?.version">Phiên bản: {{ document.version }}</span>
+      <span *ngIf="document?.tags?.length">Nhãn: {{ document.tags.join(', ') }}</span>
+    </div>
+    <div class="toolbar"><label><i class="fa-solid fa-magnifying-glass"></i><input [(ngModel)]="nodeQuery" placeholder="Tìm trong node..." /></label>
+      <select [(ngModel)]="nodeSort"><option value="index_asc">Thứ tự tăng dần</option><option value="index_desc">Thứ tự giảm dần</option><option value="title_asc">Tiêu đề A → Z</option><option value="title_desc">Tiêu đề Z → A</option><option value="id_asc">ID tăng dần</option></select>
+    </div>
+    <section class="add-form" *ngIf="showingAddForm">
+      <h2>Thêm node mới</h2>
+      <input [(ngModel)]="newNode.title" placeholder="Tiêu đề node (không bắt buộc)" [disabled]="addingNode" />
+      <textarea [(ngModel)]="newNode.content" rows="8" placeholder="Nội dung node" [disabled]="addingNode"></textarea>
+      <div class="add-form-actions"><button class="save" (click)="addNode()" [disabled]="addingNode || !newNode.content.trim()"><i [class]="addingNode ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-plus'"></i> {{ addingNode ? 'Đang thêm...' : 'Thêm node' }}</button><button class="cancel" (click)="cancelAdd()" [disabled]="addingNode"><i class="fa-solid fa-xmark"></i> Hủy</button></div>
+    </section>
+    <article class="node-card" *ngFor="let node of filteredNodes">
+      <div *ngIf="editingNode?.id !== node.id" class="node-heading"><strong>#{{ nodeNumber(node.index) }} · {{ node.title }}</strong><span><button class="edit" (click)="startEdit(node)" [disabled]="!!deletingNodeId"><i class="fa-solid fa-pen"></i> Sửa</button><button class="delete" (click)="deleteNode(node)" [disabled]="!!deletingNodeId || saving" [attr.aria-busy]="deletingNodeId === node.id"><i [class]="deletingNodeId === node.id ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-trash'"></i> {{ deletingNodeId === node.id ? 'Đang xóa...' : 'Xóa' }}</button></span></div>
+      <div *ngIf="editingNode?.id === node.id" class="edit-form"><input [(ngModel)]="editingNode.title" placeholder="Tiêu đề node" [disabled]="saving" /><textarea [(ngModel)]="editingNode.content" rows="8" [disabled]="saving"></textarea><div class="edit-form-actions"><button class="save" (click)="saveNode()" [disabled]="saving" [attr.aria-busy]="saving"><i [class]="saving ? 'fa-solid fa-circle-notch fa-spin' : 'fa-solid fa-check'"></i> {{ saving ? 'Đang lưu...' : 'Lưu' }}</button><button class="cancel" (click)="cancelEdit()" [disabled]="saving"><i class="fa-solid fa-xmark"></i> Hủy</button></div></div>
+      <pre *ngIf="editingNode?.id !== node.id">{{ node.content || '(Node không có nội dung văn bản)' }}</pre>
+      <code>{{ node.id }}</code>
+    </article>
+  </ng-container>
+</div>
