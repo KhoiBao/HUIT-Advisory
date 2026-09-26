@@ -128,4 +128,76 @@
   overflow-y: auto;
   background: #f5f7fa;
   padding: 2rem;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .admin-container {
+    height: 100dvh;
+  }
+
+  .sidebar {
+    width: 72px;
+    flex: 0 0 72px;
+  }
+
+  .logo-section {
+    padding: 1rem 0.5rem;
+    text-align: center;
+
+    h2 {
+      font-size: 0;
+
+      i {
+        font-size: 1.5rem;
+      }
+    }
+
+    p,
+    .nav-label {
+      display: none;
+    }
+  }
+
+  .nav-menu {
+    padding: 0.5rem 0;
+  }
+
+  .nav-link {
+    justify-content: center;
+    padding: 0.9rem 0.5rem;
+
+    &.active {
+      border-left-width: 3px;
+      padding-left: calc(0.5rem - 3px);
+    }
+  }
+
+  .nav-icon {
+    margin-right: 0;
+    font-size: 1.25rem;
+  }
+
+  .sidebar-footer {
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+
+    .back-home {
+      margin-bottom: 0;
+      padding: 0.75rem 0.25rem;
+      font-size: 0;
+
+      i {
+        font-size: 1rem;
+      }
+    }
+
+    p {
+      display: none;
+    }
+  }
+
+  .main-content {
+    padding: 0;
+  }
 }

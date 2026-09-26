@@ -1,7 +1,8 @@
 .chat-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
+  height: 100dvh;
+  min-height: 100vh;
   background: #f5f7fa;
 }
 
@@ -445,8 +446,12 @@
 
 // Responsive
 @media (max-width: 768px) {
+  .chat-container {
+    min-height: 100dvh;
+  }
+
   .messages-container {
-    padding: 1rem;
+    padding: 1rem 0.75rem;
   }
 
   .message-content {
@@ -458,7 +463,7 @@
   }
 
   .chat-header {
-    padding: 1rem;
+    padding: 0.75rem;
 
     .header-info h2 {
       font-size: 1.125rem;
@@ -468,5 +473,95 @@
       font-size: 2rem;
       padding: 0.5rem;
     }
+
+    .header-actions {
+      gap: 0.25rem;
+    }
+
+    .icon-btn {
+      padding: 0.6rem;
+    }
+  }
+
+  .message {
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .message-avatar {
+    width: 32px;
+    height: 32px;
+
+    i {
+      font-size: 1rem;
+    }
+  }
+
+  .message-content {
+    max-width: calc(100% - 40px);
+  }
+
+  .message-bubble {
+    padding: 0.75rem 0.875rem;
+    line-height: 1.5;
+
+    &.markdown-content ::ng-deep {
+      pre {
+        max-width: 100%;
+        font-size: 0.8rem;
+      }
+
+      table {
+        display: block;
+        overflow-x: auto;
+        max-width: 100%;
+        white-space: nowrap;
+      }
+    }
+  }
+
+  .input-container {
+    padding: 0.75rem;
+
+    .input-wrapper {
+      padding: 0;
+      gap: 0.5rem;
+    }
+
+    textarea {
+      min-width: 0;
+      padding: 0.75rem;
+      font-size: 1rem;
+    }
+
+    .send-btn {
+      flex: 0 0 48px;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+    }
+
+    .input-hint {
+      display: none;
+    }
+  }
+}
+
+@media (max-width: 420px) {
+  .chat-header .header-info h2 {
+    font-size: 1rem;
+  }
+
+  .chat-header .header-info .status {
+    font-size: 0.75rem;
+  }
+
+  .chat-header .header-info > i {
+    font-size: 1.5rem;
+    padding: 0.4rem;
+  }
+
+  .header-actions .icon-btn {
+    padding: 0.5rem;
   }
 }

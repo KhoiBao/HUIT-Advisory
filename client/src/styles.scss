@@ -10,6 +10,17 @@
     font-family: 'Poppins', sans-serif;
 }
 
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    min-width: 320px;
+}
+
 /* ===== CHATBOT GLOBAL POPUP STYLES ===== */
 body.show-chatbot .chatbot {
     opacity: 1 !important;
