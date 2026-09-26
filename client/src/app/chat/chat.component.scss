@@ -3,7 +3,7 @@
   flex-direction: column;
   height: 100dvh;
   min-height: 100vh;
-  background: #f5f7fa;
+  background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
 }
 
 // Header
@@ -12,6 +12,8 @@
   color: white;
   padding: 1rem 1.5rem;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 2;
 
   .header-content {
     max-width: 1200px;
@@ -176,6 +178,7 @@
   word-wrap: break-word;
   white-space: pre-wrap;
   line-height: 1.6;
+  border: 1px solid rgba(148, 163, 184, 0.12);
 
   &.typing {
     display: flex;
@@ -329,7 +332,8 @@
 .input-container {
   background: white;
   padding: 1rem 1.5rem;
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
 
   .input-wrapper {
     max-width: 1200px;
@@ -451,7 +455,7 @@
   }
 
   .messages-container {
-    padding: 1rem 0.75rem;
+    padding: 1.25rem 0.75rem;
   }
 
   .message-content {
@@ -504,6 +508,7 @@
   .message-bubble {
     padding: 0.75rem 0.875rem;
     line-height: 1.5;
+    border-radius: 14px;
 
     &.markdown-content ::ng-deep {
       pre {
@@ -521,7 +526,7 @@
   }
 
   .input-container {
-    padding: 0.75rem;
+    padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom));
 
     .input-wrapper {
       padding: 0;
@@ -539,6 +544,8 @@
       width: 48px;
       height: 48px;
       padding: 0;
+      border-radius: 50%;
+      box-shadow: 0 5px 12px rgba(30, 58, 138, 0.2);
     }
 
     .input-hint {
@@ -563,5 +570,18 @@
 
   .header-actions .icon-btn {
     padding: 0.5rem;
+  }
+
+  .messages-container {
+    padding-inline: 0.6rem;
+  }
+
+  .message-content {
+    max-width: calc(100% - 36px);
+  }
+
+  .message-bubble {
+    padding: 0.7rem 0.8rem;
+    font-size: 0.94rem;
   }
 }

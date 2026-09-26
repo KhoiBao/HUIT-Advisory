@@ -245,6 +245,8 @@ h1 {
   
   .stats-grid {
     grid-template-columns: 1fr;
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
   }
   
   .collections-list {
@@ -254,9 +256,15 @@ h1 {
   h1 {
     font-size: 1.5rem;
   }
+
+  .subtitle {
+    margin-bottom: 1.25rem;
+    font-size: 0.9rem;
+  }
   
   .stat-card {
-    padding: 1.5rem;
+    padding: 1.1rem;
+    gap: 1rem;
   }
   
   .stat-icon {

@@ -3,6 +3,13 @@ import { check } from 'k6';
 
 const baseUrl = __ENV.TARGET_URL || 'http://localhost:8087';
 const endpoint = __ENV.FEEDBACK_SEED_ENDPOINT || '/api/admin/feedback/mock';
+const loginEndpoint = __ENV.ADMIN_LOGIN_ENDPOINT || '/api/auth/login';
+const adminEmail = __ENV.ADMIN_EMAIL || 'admin@huit.gmail.com';
+const adminPassword = __ENV.ADMIN_PASSWORD || 'admin123';
+
+// k6 VUs have independent cookie jars. Authenticate once per VU so the
+// protected admin seed endpoint receives the Flask session cookie.
+let authenticated = false;
 
 const commentPool = [
     'Trả lời nhanh và dễ hiểu.',
@@ -55,7 +62,34 @@ export const options = {
   },
 };
 
+function ensureAdminSession() {
+    if (authenticated) {
+        return true;
+    }
+
+    const response = http.post(
+        `${baseUrl}${loginEndpoint}`,
+        JSON.stringify({ email: adminEmail, password: adminPassword }),
+        {
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            timeout: __ENV.REQUEST_TIMEOUT || '30s',
+        }
+    );
+
+    const loggedIn = check(response, {
+        'admin login accepted': (res) => res.status === 200,
+    });
+    authenticated = loggedIn;
+    return loggedIn;
+}
+
 export default function() {
+    if (!ensureAdminSession()) {
+        return;
+    }
+
     const suffix = `${__VU}-${__ITER}-${Date.now()}-${randomInt(1000, 9999)}`;
     const payload = {
         feedback_session_id: `seed-${suffix}`,

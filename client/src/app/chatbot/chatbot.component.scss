@@ -19,6 +19,7 @@
     justify-content: center;
     border-radius  : 50%;
     background     : #1e40af;
+    box-shadow     : 0 10px 24px rgba(30, 64, 175, 0.3);
     transition     : all 0.2s ease;
     z-index        : 100000;
 }
@@ -81,6 +82,7 @@ body.show-chatbot .chatbot {
     color     : #fff;
     background: #1e40af;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
 }
 
 .chatbot header span {
@@ -415,6 +417,7 @@ td {
     .chatbot-toggler {
         right : 20px;
         bottom: 20px;
+        bottom: calc(20px + env(safe-area-inset-bottom));
     }
 
     .chatbot {
@@ -429,15 +432,30 @@ td {
 
     .chatbot .chatbox {
         height : auto;
-        padding: 15px;
+        padding: 18px 14px;
     }
 
     .chatbot .chat-input {
-        padding: 5px 15px;
+        padding: 5px 15px calc(5px + env(safe-area-inset-bottom));
     }
 
     .chatbot header span {
         display: block;
+    }
+
+    .chatbot header {
+        padding: 14px 0;
+    }
+
+    .chatbot header h3.chatbot-header {
+        font-size: 1rem;
+        letter-spacing: 0.02em;
+    }
+
+    .chatbox .chat div {
+        max-width: 90%;
+        padding: 11px;
+        line-height: 1.5;
     }
 }
 

@@ -20,7 +20,7 @@
     </div>
 
     <div class="stats-bar">
-      <span>Đang hiển thị <strong>{{ filteredDocuments.length }}</strong> / {{ documents.length }} tài liệu</span>
+      <span>Đang hiển thị <strong>{{ pageStart }}–{{ pageEnd }}</strong> / {{ filteredDocuments.length }} tài liệu</span>
       <button (click)="loadDocuments()" class="refresh-btn" [disabled]="loading || !!deletingDocumentId">
         <i class="fa-solid fa-rotate"></i> Làm mới
       </button>
@@ -28,16 +28,16 @@
 
     <div class="filters-panel">
       <label class="search-field"><i class="fa-solid fa-magnifying-glass"></i>
-        <input [(ngModel)]="documentQuery" placeholder="Tìm theo tên, tiêu đề, phiên bản..." />
+        <input [(ngModel)]="documentQuery" (ngModelChange)="resetToFirstPage()" placeholder="Tìm theo tên, tiêu đề, phiên bản..." />
       </label>
-      <select [(ngModel)]="programFilter" aria-label="Lọc theo ngành">
+      <select [(ngModel)]="programFilter" (ngModelChange)="resetToFirstPage()" aria-label="Lọc theo ngành">
         <option value="">Tất cả ngành</option><option value="CNTT">CNTT</option><option value="ATTT">ATTT</option>
         <option value="KHDL">KHDL</option><option value="TTNT">TTNT</option>
       </select>
-      <input [(ngModel)]="cohortFilter" placeholder="Khóa (K18)" aria-label="Lọc theo khóa" />
-      <input [(ngModel)]="yearFilter" placeholder="Năm" aria-label="Lọc theo năm" />
-      <input [(ngModel)]="tagFilter" placeholder="Nhãn (tags)" aria-label="Lọc theo nhãn" />
-      <select [(ngModel)]="documentSort" aria-label="Sắp xếp tài liệu">
+      <input [(ngModel)]="cohortFilter" (ngModelChange)="resetToFirstPage()" placeholder="Khóa (K18)" aria-label="Lọc theo khóa" />
+      <input [(ngModel)]="yearFilter" (ngModelChange)="resetToFirstPage()" placeholder="Năm" aria-label="Lọc theo năm" />
+      <input [(ngModel)]="tagFilter" (ngModelChange)="resetToFirstPage()" placeholder="Nhãn (tags)" aria-label="Lọc theo nhãn" />
+      <select [(ngModel)]="documentSort" (ngModelChange)="resetToFirstPage()" aria-label="Sắp xếp tài liệu">
         <option value="created_at_desc">Mới tải lên trước</option>
         <option value="created_at_asc">Cũ tải lên trước</option>
         <option value="filename_asc">Tên A → Z</option>
@@ -57,7 +57,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let doc of filteredDocuments">
+        <tr *ngFor="let doc of paginatedDocuments">
           <td class="filename">{{ doc.filename }}</td>
           <td>{{ doc.title }}<small class="metadata" *ngIf="doc.program || doc.cohort || doc.curriculum_year">
             {{ doc.program || '' }} {{ doc.cohort || '' }} {{ doc.curriculum_year || '' }}
@@ -79,5 +79,28 @@
         </tr>
       </tbody>
     </table>
+
+    <nav class="documents-pagination" *ngIf="filteredDocuments.length > 0" aria-label="Phân trang tài liệu">
+      <p class="page-summary">Hiển thị <strong>{{ pageStart }}–{{ pageEnd }}</strong> / {{ filteredDocuments.length }}</p>
+      <div class="page-actions">
+        <button type="button" class="page-btn" (click)="previousPage()" [disabled]="visiblePage === 1" aria-label="Trang trước">
+          <i class="fa-solid fa-chevron-left"></i><span>Trước</span>
+        </button>
+        <ng-container *ngFor="let page of pageItems">
+          <span *ngIf="page === 'ellipsis'" class="page-ellipsis" aria-hidden="true">...</span>
+          <button *ngIf="page !== 'ellipsis'" type="button" class="page-number"
+            [class.active]="page === visiblePage" (click)="goToPage(page)"
+            [attr.aria-current]="page === visiblePage ? 'page' : null">
+            {{ page }}
+          </button>
+        </ng-container>
+        <button type="button" class="page-btn" (click)="nextPage()" [disabled]="visiblePage === totalPages" aria-label="Trang sau">
+          <span>Sau</span><i class="fa-solid fa-chevron-right"></i>
+        </button>
+        <input class="page-jump-input" type="number" min="1" [max]="totalPages"
+          [(ngModel)]="pageInput" (keydown.enter)="goToInputPage()" aria-label="Nhập số trang" />
+        <button type="button" class="page-go-btn" (click)="goToInputPage()">Go</button>
+      </div>
+    </nav>
   </div>
 </div>
