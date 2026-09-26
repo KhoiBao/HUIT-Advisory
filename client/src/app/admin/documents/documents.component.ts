@@ -23,6 +23,9 @@ export class DocumentsComponent implements OnInit {
     nodes: any[] = [];
     nodeQuery = '';
     nodeSort = 'index_asc';
+    currentPage = 1;
+    pageInput = 1;
+    readonly pageSize = 10;
     loadingNodes = false;
     nodeError = '';
     apiUrl = `${environment.apiUrl}/admin`;
@@ -68,6 +71,74 @@ export class DocumentsComponent implements OnInit {
             if (left === right) return 0;
             return (left < right ? -1 : 1) * multiplier;
         });
+    }
+
+    get totalPages(): number {
+        return Math.max(1, Math.ceil(this.filteredDocuments.length / this.pageSize));
+    }
+
+    get visiblePage(): number {
+        return Math.min(this.currentPage, this.totalPages);
+    }
+
+    get paginatedDocuments(): any[] {
+        const start = (this.visiblePage - 1) * this.pageSize;
+        return this.filteredDocuments.slice(start, start + this.pageSize);
+    }
+
+    get pageStart(): number {
+        return this.filteredDocuments.length === 0 ? 0 : (this.visiblePage - 1) * this.pageSize + 1;
+    }
+
+    get pageEnd(): number {
+        return Math.min(this.visiblePage * this.pageSize, this.filteredDocuments.length);
+    }
+
+    get pageItems(): Array<number | 'ellipsis'> {
+        const total = this.totalPages;
+        const current = this.visiblePage;
+
+        if (total <= 7) {
+            return Array.from({ length: total }, (_, index) => index + 1);
+        }
+
+        const pages = new Set<number>([1, total, current]);
+        for (let page = current - 1; page <= current + 1; page++) {
+            if (page > 1 && page < total) pages.add(page);
+        }
+
+        const sortedPages = Array.from(pages).sort((a, b) => a - b);
+        const items: Array<number | 'ellipsis'> = [];
+        sortedPages.forEach((page, index) => {
+            if (index > 0 && page - sortedPages[index - 1] > 1) items.push('ellipsis');
+            items.push(page);
+        });
+        return items;
+    }
+
+    previousPage(): void {
+        this.currentPage = Math.max(1, this.visiblePage - 1);
+        this.pageInput = this.currentPage;
+    }
+
+    nextPage(): void {
+        this.currentPage = Math.min(this.totalPages, this.visiblePage + 1);
+        this.pageInput = this.currentPage;
+    }
+
+    goToPage(page: number): void {
+        this.currentPage = Math.max(1, Math.min(this.totalPages, page));
+        this.pageInput = this.currentPage;
+    }
+
+    goToInputPage(): void {
+        const page = Number(this.pageInput);
+        this.goToPage(Number.isFinite(page) ? page : this.currentPage);
+    }
+
+    resetToFirstPage(): void {
+        this.currentPage = 1;
+        this.pageInput = 1;
     }
 
     ngOnInit() {

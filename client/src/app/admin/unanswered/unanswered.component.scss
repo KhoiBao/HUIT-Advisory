@@ -1,5 +1,6 @@
 .unanswered-container {
     padding: 2rem;
+    min-width: 0;
 
     .header {
         margin-bottom: 2rem;
@@ -151,5 +152,33 @@
         text-align: center;
         padding: 4rem;
         color: #94a3b8;
+    }
+}
+
+@media (max-width: 768px) {
+    .unanswered-container {
+        padding: 1rem;
+
+        .header {
+            margin-bottom: 1rem;
+
+            h1 { font-size: 1.5rem; }
+        }
+
+        .filters {
+            flex-wrap: wrap;
+
+            button { flex: 1 1 auto; }
+        }
+
+        .question-card {
+            padding: 1rem;
+
+            .card-header {
+                align-items: flex-start;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+            }
+        }
     }
 }
